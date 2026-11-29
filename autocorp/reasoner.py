@@ -71,6 +71,7 @@ def derive(kind, facts):
                             for x in offers)} for o in offers]
     elif kind in ("refund_gray", "large_refund"):
         signals = [x for x in f.get("risk_signals", []) if x and x != "none"]
+        f["has_reassuring_facts"] = any(x and x != "none" for x in f.get("reassuring_facts", []))
         f["number_of_risk_signals"] = len(signals)
         d = f.get("days_since_last_refund")
         f["another_refund_in_last_7_days"] = d is not None and d <= 7

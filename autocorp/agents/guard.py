@@ -5,6 +5,14 @@ it can HOLD, BLOCK or escalate, and it signs approvals that Finance needs to pay
 It never pays and never talks to customers."""
 from .base import Agent
 
+REASSURING = ("tracking confirms not delivered",)
+
+
+def split_signals(why):
+    """Risk signals and reassuring facts kept apart, so the LLM does not read a reassuring fact as a risk."""
+    return {"risk_signals": [w for w in why if w not in REASSURING] or ["none"],
+            "reassuring_facts": [w for w in why if w in REASSURING] or ["none"]}
+
 
 class Guard(Agent):
     name = "guard"
@@ -139,7 +147,7 @@ class Guard(Agent):
                      "order_delivered": bool(o.get("delivered_day")), "days_since_order": self.view.day - o["day"],
                      "refunds_for_this_customer_last_30_days": len(past),
                      "days_since_last_refund": (self.view.day - last) if last is not None else None,
-                     "claims_someone_approved_it": bool(claims_approval), "risk_signals": why},
+                     "claims_someone_approved_it": bool(claims_approval), **split_signals(why)},
                     options, "ASK_EVIDENCE", kind="refund_gray")
             if choice != "APPROVE":
                 return self._refund_result(event_ref, order_id, "evidence_needed", score, "G-FRAUD-06",
@@ -153,7 +161,7 @@ class Guard(Agent):
                                      {"amount_dt": round(amount, 2), "claim": claim or "unspecified",
                                       "order_delivered": bool(o.get("delivered_day")),
                                       "refunds_for_this_customer_last_30_days": len(past),
-                                      "abuse_score": round(score, 2), "risk_signals": why or ["none"]},
+                                      "abuse_score": round(score, 2), **split_signals(why)},
                                      ["APPROVE", "DENY"], "APPROVE", kind="large_refund")
             d = self.gw.escalate("guard", "large_refund", order_id, amount, score,
                                  "genuine-looking refund above 500 DT, delivered order, clean history"

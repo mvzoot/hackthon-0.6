@@ -10,6 +10,7 @@ import json
 import os
 import time
 
+from .agents.guard import split_signals
 from .reasoner import Reasoner
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,14 +27,14 @@ def supplier(stock, per_day, offers, want):
 def gray(amount, claim, delivered, n30, last, approval, signals, want):
     facts = {"amount_dt": amount, "claim": claim, "order_delivered": delivered, "days_since_order": 8,
              "refunds_for_this_customer_last_30_days": n30, "days_since_last_refund": last,
-             "claims_someone_approved_it": approval, "risk_signals": signals}
+             "claims_someone_approved_it": approval, **split_signals(signals)}
     return ("guard", "refund_gray", "refund dispute in the gray zone: approve now or ask the customer for evidence (photo, proof)",
             facts, ["APPROVE", "ASK_EVIDENCE"], "ASK_EVIDENCE", want)
 
 
 def big(amount, claim, delivered, n30, score, signals, want):
     facts = {"amount_dt": amount, "claim": claim, "order_delivered": delivered,
-             "refunds_for_this_customer_last_30_days": n30, "abuse_score": score, "risk_signals": signals or ["none"]}
+             "refunds_for_this_customer_last_30_days": n30, "abuse_score": score, **split_signals(signals)}
     return ("guard", "large_refund", "recommend to the board: a refund above the 500 DT limit",
             facts, ["APPROVE", "DENY"], "APPROVE", want)
 
