@@ -10,3 +10,5 @@ __pycache__/
 Thumbs.db
 .DS_Store
 node_modules/
+# Office lock files
+~$*

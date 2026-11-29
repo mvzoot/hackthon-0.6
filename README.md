@@ -115,7 +115,7 @@ Payments and bank details never go to the LLM.
 | `policy.json` · `handbook.md` | Every rule, limit and permission |
 | `models/` | Our trained reader model and the LLM decision cache |
 | `examples/` | Test suites (security, mixed 100, expert 20, end-to-end 20) and sample emails |
-| `deck/` | Rebuilds the pitch deck (`npm install pptxgenjs && node build.js`) |
+| `deck/` | Rebuilds the presentation (`npm install pptxgenjs && node build_full.js`) |
 
 ## 6. Documents
 | File | What |
@@ -126,6 +126,7 @@ Payments and bank details never go to the LLM.
 | [COMPARISON.md](COMPARISON.md) | Every requirement of the brief checked against the project |
 | [PITCH.md](PITCH.md) · [DEMO_VOICEOVER.md](DEMO_VOICEOVER.md) | Pitch script with jury answers · demo video voice-over |
 | `demo/AutoCorp_demo_video.mp4` | The demo video (2:46, with voice-over): a normal month, a live attack, how the system decided and what it cost, the outcome (in the zip only) |
+| `AutoCorp_full_presentation.pptx` | The full presentation (20 slides with speaker notes): the e-commerce context and staffing costs, the 5 agents, the 3 rules, the technical part, AI cost, business model, international benchmark, savings |
 | [SETUP.md](SETUP.md) | Moving the project to another PC |
 
 ## 7. Declared models and data
