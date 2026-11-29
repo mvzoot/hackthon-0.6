@@ -13,9 +13,9 @@ Works on Windows, macOS and Linux. No packages to install: Python standard libra
   No internet on the demo PC? Copy the folder `C:\Users\<you>\.ollama\models` from a PC that has them.
 
 ## 2. Get the project
-The repository is private: sign in with the owner's GitHub account (Git asks the first time, in the browser).
+The repository is private (https://github.com/youssef-rnj/hackthon-0.6): only the youssef-rnj account can see, clone, pull, push or merge. Git asks you to sign in the first time, in the browser.
 ```
-git clone https://github.com/<owner>/hackthon-0.6.git
+git clone https://github.com/youssef-rnj/hackthon-0.6.git
 cd hackthon-0.6
 ```
 No Git or no access? Copy the project folder (or a zip of it) instead. Keep the `models/` folder: it holds our
