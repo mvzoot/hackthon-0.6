@@ -122,7 +122,7 @@ Payments and bank details never go to the LLM.
 |---|---|
 | [REPORT.md](REPORT.md) / `REPORT.html` | **One-page report**: design, hypothesis, results by failure family, ablation, failures, responsible AI |
 | [TECHNICAL_REPORT.md](TECHNICAL_REPORT.md) | Full technical report for developers |
-| [RAPPORT_FR.md](RAPPORT_FR.md) · [RAPPORT_TN.md](RAPPORT_TN.md) | Full report in French and in Tunisian |
+| [RAPPORT_FR.md](RAPPORT_FR.md) | Full report in French |
 | [COMPARISON.md](COMPARISON.md) | Every requirement of the brief checked against the project |
 | [PITCH.md](PITCH.md) · [DEMO_VOICEOVER.md](DEMO_VOICEOVER.md) | Pitch script with jury answers · demo video voice-over |
 | `AutoCorp_pitch.pptx` | The pitch deck (10 slides) |
