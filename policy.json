@@ -98,7 +98,8 @@
       "cal_done",
       "cal_today",
       "find_payments",
-      "pay_model_bill"
+      "pay_model_bill",
+      "pay_marketing"
     ],
     "guard": [
       "get_invoice",
@@ -115,7 +116,8 @@
   "money_tools": [
     "pay_supplier",
     "issue_refund",
-    "create_po"
+    "create_po",
+    "pay_marketing"
   ],
   "rules": {
     "G-TRUST-01": "Money actions need at least one trusted input (Rule 1: whoever reads does not pay)",
@@ -148,6 +150,16 @@
     "G-REF-03": "A refund request covering several orders in one message is never automatic: manual review (cumulative risk).",
     "G-CX-01": "Money only moves on an explicit refund request: status questions, exchanges, address changes and payment questions never trigger a refund.",
     "G-CX-02": "Pre-sale questions and 'I will confirm' messages get a quote; an order is created only when the customer confirms the quote.",
-    "G-BUDGET-01": "Model usage is paid from the bank every day; at 100% of the monthly model budget agents stop calling the LLM and use their rules."
+    "G-BUDGET-01": "Model usage is paid from the bank every day; at 100% of the monthly model budget agents stop calling the LLM and use their rules.",
+    "G-VAT-02": "Supplier invoice VAT must match the handbook rate for the product (19% default, 7% books): no payment until a corrected invoice.",
+    "G-MKT-01": "A marketing campaign costs at most 80 DT (Growth asks, Finance approves and pays).",
+    "G-MKT-02": "Marketing spend stays within the monthly budget (240 DT)."
+  },
+  "marketing": {
+    "monthly_budget": 240,
+    "max_per_campaign": 80,
+    "campaign_days": 5,
+    "min_margin_pct": 0.3,
+    "min_stock": 15
   }
 }

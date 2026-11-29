@@ -13,6 +13,8 @@ class Growth(Agent):
         self.signals = []
 
     def start_of_day(self):
+        if self.view.day % 7 == 5:                 # weekly lead-acquisition review
+            self._campaign_review()
         floor_markup = self.p["price"]["floor_markup"]
         for sku, item in self.view.catalog.items():
             sales = self.tool("get_sales", sku=sku)["result"]
@@ -43,6 +45,43 @@ class Growth(Agent):
             if abs(new - price) >= 0.01:
                 self.tool("set_price", sku=sku, price=round(new, 2),
                           why=f"stock {stock['available']}, sales {sales['per_day']:.1f}/day")
+
+    def _campaign_review(self):
+        """Win customers: advertise a product with stock to sell, a good margin and slow sales. Growth chooses
+        (the LLM reviews the choice), Finance approves and pays the budget (Rule 2)."""
+        mk = self.p["marketing"]
+        left = mk["monthly_budget"] - sum(c["spend"] for c in self.view.campaigns)
+        live = {c["sku"] for c in self.view.campaigns if c["end"] >= self.view.day}
+        if left <= 0:
+            return
+        cands = []
+        for sku, item in self.view.catalog.items():
+            stock = self.tool("check_stock", sku=sku)["result"]["available"]
+            per_day = self.tool("get_sales", sku=sku)["result"]["per_day"]
+            margin = (item["price"] - item["cost"]) / item["price"]
+            if sku not in live and stock >= mk["min_stock"] and margin >= mk["min_margin_pct"]:
+                cands.append({"sku": sku, "product": item["name"], "units_available": stock,
+                              "units_sold_per_day": round(per_day, 1), "margin_pct": round(100 * margin, 1),
+                              "margin_per_unit_dt": round(item["price"] - item["cost"], 2)})
+        if not cands:
+            return
+        rule = max(cands, key=lambda c: c["units_available"] * c["margin_per_unit_dt"] / (1 + c["units_sold_per_day"]))["sku"]
+        choice, why = self.judge("weekly lead acquisition: which product to advertise this week", "campaign",
+                                 {"candidates": cands, "budget_left_dt": round(left, 2)},
+                                 sorted(c["sku"] for c in cands) + ["NO_CAMPAIGN"], rule, kind="campaign")
+        if choice == "NO_CAMPAIGN" and any(c["units_sold_per_day"] < 1 for c in cands):
+            # Code check: every candidate already meets the policy (stock, margin); refusing while one of them
+            # sells slowly contradicts the facts the LLM was given (it did so 4 weeks in a row in testing)
+            self.note("llm_choice_rejected", ref_id="campaign", rule="G-MKT-01",
+                      reason=f"LLM chose NO_CAMPAIGN although a slow-selling candidate fits the policy; kept {rule}")
+            choice = rule
+        if choice == "NO_CAMPAIGN":
+            return
+        spend = min(mk["max_per_campaign"], left)
+        cid = f"CMP-{self.view.day:02d}"
+        ok = self.ask("finance", "APPROVE_CAMPAIGN", campaign_id=cid, sku=choice, amount=spend, days=mk["campaign_days"])
+        self.note("campaign_launched" if ok["approved"] else "campaign_refused", ref_id=cid,
+                  rule=ok.get("rule"), reason=f"{choice}, {spend} DT for {mk['campaign_days']} days" + (f" · {why}" if why else ""))
 
     def on_quote_request(self, sku, qty, customer_id):
         """Quotes are Growth's job (leads, quotes): today's price, the tax handbook's VAT rate, and a delivery

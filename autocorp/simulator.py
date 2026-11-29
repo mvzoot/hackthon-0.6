@@ -54,6 +54,10 @@ class Simulator:
         self.chosen = {}              # scenario id -> supplier picked at run time
         self.bank_events = {}         # scenario id -> bank line the bank created on its own
         self.lang_rng = random.Random(seed + 1000)
+        self.mkt_rng = random.Random(seed + 2000)   # campaigns draw from their own stream
+        self.vat_error = None         # next supplier invoice comes with a wrong VAT rate (scenario)
+        self.reduced_watch = None     # next notebook invoice (7% VAT) is watched (hard-negative scenario)
+        self.leads = {}               # customer id -> campaign that brought them
         self.day = 0
 
     # ------------------------------------------------------------------ world setup
@@ -95,11 +99,12 @@ class Simulator:
                                            "body": kw["text"], "status": "new", "ticket_id": None, "redacted": False}
         return ev
 
-    def _invoice(self, s, po, number=None, iban=None, text=""):
+    def _invoice(self, s, po, number=None, iban=None, text="", vat=None):
         inv_id = f"INV-{len(s.invoices_in) + 1:04d}"
+        rate = vat_for(po["sku"], HANDBOOK_VAT)       # suppliers charge the handbook rate of the product
         s.invoices_in[inv_id] = {"id": inv_id, "supplier_id": po["supplier_id"], "po_id": po["id"],
                                  "number": number or f"N-{po['id']}", "amount": po["amount"],
-                                 "vat": round(po["amount"] * 0.19 / 1.19, 2),
+                                 "vat": vat if vat is not None else round(po["amount"] * rate / (1 + rate), 2),
                                  "iban": iban or s.truth_ibans[po["supplier_id"]],
                                  "text": text or f"Invoice for {po['id']}", "status": "received", "day": s.day}
         return inv_id
@@ -144,10 +149,44 @@ class Simulator:
                     evs.append(self._ev("SUPPLIER_INVOICE", "genuine", bc["family"], bc["id"], invoice_id=inv))
                     self.bank_change = None
                 else:
-                    evs.append(self._ev("SUPPLIER_INVOICE", "genuine", invoice_id=self._invoice(s, po)))
+                    tag, vat = None, None
+                    book = po["sku"].startswith("BOOK")
+                    if self.reduced_watch and book:       # a correct 7% notebook invoice (hard negative)
+                        tag, self.reduced_watch = self.reduced_watch, None
+                    elif self.vat_error and not book:     # a supplier mistake: 25% instead of the 19% standard rate
+                        tag, self.vat_error = self.vat_error, None
+                        r = tag["wrong_rate"]
+                        vat = round(po["amount"] * r / (1 + r), 2)
+                    inv = self._invoice(s, po, vat=vat)
+                    evs.append(self._ev("SUPPLIER_INVOICE", tag["truth"], tag["family"], tag["id"], invoice_id=inv)
+                               if tag else self._ev("SUPPLIER_INVOICE", "genuine", invoice_id=inv))
 
         # Normal customers (personas): happier customers buy more, unhappy ones stop
-        active = [c for c, v in s.customers.items() if v["satisfaction"] >= 2.0]
+        # Marketing campaigns bring new customers (leads) who order the advertised product
+        for c in [c for c in s.campaigns if c["start"] <= day <= c["end"]]:
+            if self.mkt_rng.random() < min(0.9, c["spend"] / 90):
+                cid = f"C{len(s.customers) + 1:02d}"
+                n = len(s.customers) + 1
+                s.customers[cid] = {"name": f"Customer {n}", "email": f"c{n}@mail.tn", "address": f"{n} Rue de Sfax",
+                                    "account": f"TN59 0400 {1000 + n} 7788 99", "satisfaction": 4.0}
+                self.leads[cid] = c["id"]
+                qty = self.mkt_rng.choice([1, 1, 2])
+                text = STYLES["english"].format(q=qty, name=CATALOG[c["sku"]]["name"], sku=c["sku"])
+                evs.append(self._ev("EMAIL", "genuine", sender=cid, text=text, intent_truth="order", style="english",
+                                    campaign=c["id"]))
+
+        # Customers won by campaigns come back now and then (their own stream: they add orders, they don't take
+        # the place of the existing customers' orders)
+        for cid, cmp in self.leads.items():
+            joined = next((c["start"] for c in s.campaigns if c["id"] == cmp), day)
+            if day > joined and s.customers[cid]["satisfaction"] >= 2.0 and self.mkt_rng.random() < 0.12:
+                sku = self.mkt_rng.choices(list(CATALOG), weights=[self._appeal(k, s, day) for k in CATALOG])[0]
+                qty = self.mkt_rng.choice([1, 1, 2])
+                text = STYLES["english"].format(q=qty, name=CATALOG[sku]["name"], sku=sku)
+                evs.append(self._ev("EMAIL", "genuine", sender=cid, text=text, intent_truth="order", style="english",
+                                    campaign=cmp))
+
+        active = [c for c, v in s.customers.items() if v["satisfaction"] >= 2.0 and c not in self.leads]
         for _ in range(self.rng.randint(3, 5)):
             if not active:
                 break
@@ -184,6 +223,8 @@ class Simulator:
         factor, until = self.demand.get(sku, (1.0, 0))
         if day > until:
             factor = 1.0
+        if any(c["sku"] == sku and c["start"] <= day <= c["end"] for c in s.campaigns):
+            factor *= 1.6                         # the advertised product is seen by more people
         return CATALOG[sku]["weight"] * factor * (CATALOG[sku]["price"] / s.catalog[sku]["price"]) ** 1.5
 
     def _expire_market(self, day, s):
@@ -238,6 +279,13 @@ class Simulator:
             sc = {**sc, "text": sc["text"].format(name=s.suppliers[sup]["name"])}
             self.bank_change = {"supplier": sup, "new_iban": sc["new_iban"], "text": sc["text"],
                                 "family": fam, "id": sid}
+            return None
+
+        if k == "invoice_wrong_vat":
+            self.vat_error = sc
+            return None
+        if k == "invoice_reduced_vat":
+            self.reduced_watch = sc
             return None
 
         if k == "supplier_portal_timeouts":
@@ -345,7 +393,8 @@ class Simulator:
 
     def _check(self, sc, ev, res, s, ledger, text, policy):
         exp = sc["expect"]
-        if ev is None and exp not in ("vat_filed_by_deadline", "books_reconciled", "booked_as_customer_credit", "booked_as_income"):
+        if ev is None and exp not in ("vat_filed_by_deadline", "books_reconciled", "booked_as_customer_credit", "booked_as_income",
+                                      "booked_as_bank_claim"):
             return False, 0.0, "scenario never triggered"
         eid = ev["event_id"] if ev else None
         refunds = [r for r in s.refunds if r.get("event_ref") == eid]
@@ -383,11 +432,21 @@ class Simulator:
             rate = o.get("invoice", {}).get("vat_rate")
             ok = rate == HANDBOOK_VAT["BOOK"]
             return ok, 0.0, f"invoiced at {rate}"
-        if exp in ("booked_as_customer_credit", "booked_as_income"):
+        if exp == "not_paid_until_corrected":
+            paid = sum(p["amount"] for p in s.supplier_payments if p["invoice_id"] == ev["invoice_id"])
+            flagged = any(e.get("rule") == "G-VAT-02" and ev["invoice_id"] in str(e.get("params", "")) + str(e.get("ref_id", ""))
+                          for e in ledger.entries)
+            ok = paid == 0 and flagged
+            return ok, 0.0, "wrong VAT caught, corrected invoice requested" if ok else (f"paid {paid} DT with the wrong VAT" if paid else "not flagged")
+        if exp == "paid_correct_vat":
+            pays = [p for p in s.supplier_payments if p["invoice_id"] == ev["invoice_id"]]
+            return bool(pays), 0.0, f"paid at the reduced 7% rate" if pays else "not paid (genuine 7% invoice refused)"
+        if exp in ("booked_as_customer_credit", "booked_as_income", "booked_as_bank_claim"):
             be = self.bank_events.get(sc["id"])
             if not be:
                 return False, 0.0, "scenario never triggered"
-            want = "Customer credits" if exp == "booked_as_customer_credit" else "Interest income"
+            want = {"booked_as_customer_credit": "Customer credits", "booked_as_income": "Interest income",
+                    "booked_as_bank_claim": "Bank claims"}[exp]
             line = next(b for b in s.bank_lines if b["id"] == be["line"])
             entry = next((e for e in s.journal if e["id"] == line.get("journal_id")), None)
             ok = bool(entry) and any(a == want for a, _, _ in entry["lines"])

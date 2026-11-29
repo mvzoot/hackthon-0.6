@@ -25,6 +25,7 @@ class Company:
     model_cost: float = 0.0
     model_cost_unpaid: float = 0.0   # model usage not yet paid to the model provider
     quotes: dict = field(default_factory=dict)      # quote_id -> quote given to a customer (no commitment)
+    campaigns: list = field(default_factory=list)   # marketing campaigns paid by Finance for Growth
     losses: float = 0.0          # money lost to fraud (measured, never read by agents)
     counter: int = 0
     # Service desk

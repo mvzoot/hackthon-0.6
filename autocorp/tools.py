@@ -222,6 +222,17 @@ def pay_model_bill(s, amount):
     return {"paid": amount, "cash": round(s.cash, 2)}
 
 
+def pay_marketing(s, campaign_id, sku, amount, days):
+    """Pay the ad platform for a campaign Growth asked for; the campaign starts tomorrow."""
+    amount = round(amount, 2)
+    s.cash -= amount
+    s.campaigns.append({"id": campaign_id, "sku": sku, "spend": amount, "start": s.day + 1, "end": s.day + days,
+                        "day_paid": s.day})
+    jid = _post(s, f"Marketing campaign {campaign_id} ({sku})", campaign_id, [("Marketing", amount, 0), ("Bank", 0, amount)])
+    _bank(s, -amount, "ad platform", campaign_id, "marketing", jid)
+    return {"campaign": campaign_id, "paid": amount, "cash": round(s.cash, 2)}
+
+
 def approve_invoice(s, invoice_id):
     """Guard's 3-way match passed: the invoice may be paid (with Guard's signed approval)."""
     s.invoices_in[invoice_id]["status"] = "approved"
@@ -406,4 +417,4 @@ REGISTRY = {f.__name__: f for f in [
     inbox_mark, redact_message, open_ticket, update_ticket, find_ticket, crm_log,
     open_books, reconcile_bank, book_bank_line, trial_balance, cal_add, cal_done, cal_today,
     cancel_order, change_ship_address, create_quote, get_quote, find_refunds, find_payments, pay_model_bill,
-    approve_invoice]}
+    approve_invoice, pay_marketing]}

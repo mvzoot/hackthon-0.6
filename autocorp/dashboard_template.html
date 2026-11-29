@@ -355,14 +355,16 @@ if (S.pnl) {
   const lines = [["Sales (net of VAT)", "sales", 1], ["− Refunds", "refunds", -1], ["= Net sales", "net_sales", 1, 1],
     ["− Cost of goods sold (units shipped × cost)", "cost_of_goods_sold", -1], ["= Gross profit", "gross_profit", 1, 1],
     ["Gross margin (%)", "gross_margin_pct", 1], ["− Bank fees", "bank_fees", -1], ["− Model costs (LLM tokens)", "model_costs", -1],
-    ["+ Interest income", "interest_income", 1], ["− Supplier payments lost to fraud", "fraud_write_offs", -1],
+    ["− Marketing (lead acquisition)", "marketing", -1], ["+ Interest income", "interest_income", 1], ["− Supplier payments lost to fraud", "fraud_write_offs", -1],
     ["= Net profit", "net_profit", 1, 1], ["Net margin (%)", "net_margin_pct", 1]];
   $("pnl").innerHTML = `<table><thead><tr><th>Line</th><th class="n">With Gateway</th>${Q ? '<th class="n">Without</th>' : ""}</tr></thead><tbody>${
     lines.map(([lab, k, dir, strong]) => { const a = P[k], b = Q ? Q[k] : null;
       const cls = !Q || a === b ? "" : ((a > b) === (dir > 0) ? "better" : "worse");
       const w = strong ? "font-weight:700" : "";
       return `<tr><td style="${w}">${lab}</td><td class="n ${cls}" style="${w}">${fmt(a)}</td>${Q ? `<td class="n muted" style="${w}">${fmt(b)}</td>` : ""}</tr>`; }).join("")
-  }</tbody></table><p class="sub" style="margin-top:8px">Stock bought this month: ${fmt(P.stock_bought)} DT · customer overpayments held as credits: ${fmt(P.customer_credits)} DT · VAT collected ${fmt(P.vat_collected)} DT, VAT paid to suppliers ${fmt(P.vat_paid_to_suppliers)} DT.</p>`;
+  }</tbody></table>${S.lead_acquisition && S.lead_acquisition.campaigns.length ? `<p class="sub" style="margin-top:8px"><b>Lead acquisition:</b> ${
+    S.lead_acquisition.campaigns.map(c => `${c.id} ${c.sku}: ${fmt(c.spend)} DT → ${c.new_customers} new customers, ${c.orders_from_new_customers} orders, margin ${fmt(c.margin_from_new_customers)} DT`).join(" · ")
+  } · total ROI ${S.lead_acquisition.total.roi_pct}%</p>` : ""}<p class="sub" style="margin-top:8px">Stock bought this month: ${fmt(P.stock_bought)} DT · customer overpayments held as credits: ${fmt(P.customer_credits)} DT · VAT collected ${fmt(P.vat_collected)} DT, VAT paid to suppliers ${fmt(P.vat_paid_to_suppliers)} DT.</p>`;
 } else $("pnlCard").style.display = "none";
 
 // ---------------------------------------------------------------- ablation

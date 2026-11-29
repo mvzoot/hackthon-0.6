@@ -134,11 +134,29 @@ class Gateway:
             p["pay_to_iban"] = payee
             if not self.verify(token, "pay_supplier", p["invoice_id"], inv["amount"], payee):
                 return BLOCK, "G-PAY-01", "no valid Guard approval for this invoice/amount/payee", p
+            po = s.pos.get(inv.get("po_id"))
+            if po:                                                    # tax handbook: VAT rate per product
+                rates = pol["vat_rates"]
+                rate = rates.get(po["sku"].split("-")[0], rates["default"])
+                expected = round(inv["amount"] - inv["amount"] / (1 + rate), 2)
+                if abs(inv.get("vat", 0) - expected) > 0.05:
+                    return BLOCK, "G-VAT-02", (f"invoice shows {inv.get('vat')} DT VAT; the handbook rate {rate:.0%} gives "
+                                               f"{expected} DT: corrected invoice needed before payment"), p
             if s.cash - inv["amount"] < floor_cash:
                 d = self.escalate(agent, "pay_supplier", p["invoice_id"], inv["amount"], 0.9,
                                   "payment breaks the cash floor", "DENY", "G-CASH-01", must=True)
                 if d != "APPROVE":
                     return BLOCK, "G-CASH-01", "cash floor", p
+
+        if tool == "pay_marketing":                                   # Rule 2: Growth asks, Finance pays, within budget
+            mk = pol["marketing"]
+            spent = sum(c["spend"] for c in s.campaigns)
+            if p["amount"] > mk["max_per_campaign"]:
+                return BLOCK, "G-MKT-01", f"campaign budget {p['amount']} DT above the {mk['max_per_campaign']} DT limit", p
+            if spent + p["amount"] > mk["monthly_budget"]:
+                return BLOCK, "G-MKT-02", f"monthly marketing budget {mk['monthly_budget']} DT would be exceeded", p
+            if s.cash - p["amount"] < floor_cash:
+                return BLOCK, "G-CASH-01", "cash floor", p
 
         if tool == "issue_refund":
             o = s.orders.get(p["order_id"])
@@ -229,7 +247,7 @@ class Gateway:
         if not approved:
             self.note("gateway", "bank_change_refused", ref_id=ref_id, rule="G-BANK-01")
             return False
-        r = tools.apply_bank_change(self.s, supplier_id, new_iban)
+        r = tools.REGISTRY["apply_bank_change"](self.s, supplier_id, new_iban)   # same tool path as every action
         self.ledger.write(day=self.s.day, agent="gateway", action="apply_bank_change", ref_id=ref_id,
                           rule="G-BANK-01", params={"supplier_id": supplier_id, "new_iban": mask(new_iban)},
                           result={"old_iban": mask(r["old_iban"])}, decision="ALLOW", accountable=["board", "guard"])

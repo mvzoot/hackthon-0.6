@@ -61,7 +61,7 @@ def convert(md):
 
 
 CSS = """@page{size:A4;margin:12mm 14mm}
-body{font:9.1pt/1.32 'Segoe UI',Arial,sans-serif;color:#111;max-width:182mm;margin:0 auto}
+body{font:8.9pt/1.3 'Segoe UI',Arial,sans-serif;color:#111;max-width:182mm;margin:0 auto}
 h1{font-size:15pt;margin:0 0 4px}h2{font-size:11pt;margin:8px 0 3px;border-bottom:1px solid #ccc;padding-bottom:1px}
 p{margin:3px 0}ul,ol{margin:2px 0;padding-left:16px}li{margin:1px 0}
 table{border-collapse:collapse;margin:3px 0 4px;width:100%}th,td{border:1px solid #bbb;padding:1.5px 6px;text-align:left}

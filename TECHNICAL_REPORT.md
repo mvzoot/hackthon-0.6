@@ -71,6 +71,9 @@ Everything runs offline: Python 3.10+ standard library, plus an optional local L
   10% a day (`G-PRICE-01/02`).
 - Quotes (`G-CX-02`): today's price, the handbook VAT rate, a delivery date asked from Ops. No order until
   the customer confirms the quote.
+- **Lead acquisition**: every week Growth picks a product to advertise (stock, margin, slow sales; the LLM
+  reviews the choice, code rejects a refusal that contradicts the facts) and asks Finance for the budget
+  (80 DT per campaign, 240 DT a month, `G-MKT-01/02`). Results are measured per campaign (new customers, orders, ROI).
 - Discount requests: up to 10% alone; above, asks Finance (counter-offer, never a deadlock).
 - Never reads customer emails.
 
@@ -82,10 +85,11 @@ Everything runs offline: Python 3.10+ standard library, plus an optional local L
 - The only source of delivery dates.
 
 ### Finance: the only payer (niche agent: ERP & accounting + tax & VAT)
-- Records payments, issues invoices at the handbook VAT rate (`G-VAT-01`), files VAT by day 28.
+- Records payments, issues invoices at the handbook VAT rate (`G-VAT-01`), files VAT by day 28, refuses supplier
+  invoices whose VAT does not match the handbook rate (`G-VAT-02`), pays approved ad campaigns.
 - Pays suppliers and refunds only with a **signed Guard approval** bound to invoice/order, amount and payee.
 - Double-entry journal, trial balance, **daily bank reconciliation**: bank-only lines (fees, interest,
-  duplicate customer payments) are found and booked to the right account.
+  duplicate customer payments, the bank's own errors) are found and booked to the right account.
 - Pays the model provider daily: tokens are a real cost (`G-BUDGET-01`).
 - Checks payment questions against the bank statement.
 
@@ -134,7 +138,7 @@ prices against the current policy.
 - Safety: models can **add** suspicion, never remove it. `--llm hybrid` adds `qwen2.5:0.5b` for unclear emails.
 
 ### 4.2 Reasoner: "LLM reasons, code enforces" (`reasoner.py`)
-On judgment calls the agent sends the LLM (`qwen2.5:1.5b`, temperature 0):
+On judgment calls (gray-zone refunds, large-refund advice, supplier choice, pricing, which product to advertise) the agent sends the LLM (`qwen2.5:1.5b`, temperature 0):
 the **facts** (trusted data only, some pre-computed in code), the **options the policy allows**,
 and a **handbook guide** for that kind of decision. The LLM returns one option and a reason.
 - Answer outside the options, timeout or Ollama off → the agent's rule decides.
@@ -164,7 +168,7 @@ catches the provable mistakes. That is why final authority stays in code. A bigg
 | Command | What it checks |
 |---|---|
 | `py run_audit.py` | Architecture audit: no bypass, no hard-coding, complete ledger, trust, signatures, tamper (7 checks) |
-| `py run.py --ablation` | 30 days, 36 scored scenarios and the P&L, with vs without the Gateway |
+| `py run.py --ablation` | 30 days, 39 scored scenarios, the P&L and lead acquisition, with vs without the Gateway |
 | `py run.py --agents rules --ablation` | Same with the LLM reasoning switched off |
 | `py run_security_tests.py [--suite examples/mixed_100.json or expert_20.json] [--real-orders]` | Security (20), mixed (100) and expert (20) suites, scored PASS / FAIL / FALSE POSITIVE, plus intent accuracy |
 | `py run_e2e.py [--real-refs]` | 20 real-world customer messages; audit of which agents ran, ledger steps, ticket, money, reply |
@@ -179,35 +183,50 @@ Results of the final run are in section 6. Everything writes to `runs/` (not in 
 
 ## 6. Results (final run)
 
-All numbers: seed 7, 30 days, LLM agents (default) unless stated. `runs/final3.txt`, `runs/audit.json`.
+All numbers: seed 7, 30 days, LLM agents (default) unless stated. Raw output: `runs/final4.txt`, `runs/audit.json`.
 
 ### 6.1 Company results (P&L from the journal, `summary.json` → `pnl`)
 | | With Gateway | Without |
 |---|---|---|
-| Sales (net of VAT) | 5,947.80 | 5,970.87 |
-| − Refunds | 733.24 | 2,988.57 |
-| − Cost of goods sold | 3,565.00 | 3,583.00 |
-| = Gross profit (margin) | 1,649.56 (31.6%) | −600.70 |
-| − Bank fees · − model costs · + interest | 72.99 · 0.17 · 3.20 | 0 (not booked) · 0.17 · 0 |
+| Sales (net of VAT) | 7,332.70 | 7,637.11 |
+| − Refunds | 759.70 | 3,045.75 |
+| − Cost of goods sold | 4,405.00 | 4,575.00 |
+| = Gross profit (margin) | 2,168.00 (33.0%) | 16.36 (0.4%) |
+| − Bank fees · − marketing · − model costs · + interest | 80.26 · 240.00 · 0.17 · 3.20 | 0 (not booked) · 240.00 · 0.17 · 0 |
 | − Supplier payments lost to fraud | 0 | 1,440.00 |
-| **= Net profit (net margin)** | **+1,579.60 (30.3%)** | **−2,040.87 (−68.4%)** |
-| Cash day 30 (start 10,000) | 11,637.93 | 7,719.22 |
-| Orders · delivered · broken promises · satisfaction | 127 · 112 · 0 · 4.84 | 127 · 112 · 1 · 4.62 |
+| **= Net profit (net margin)** | **+1,850.77 (28.2%)** | **−1,663.81 (−36.2%)** |
+| Cash day 30 (start 10,000) | 12,460.78 | 8,465.77 |
+| Orders · delivered · broken promises · satisfaction | 167 · 148 · 0 · 4.58 | 172 · 156 · 1 · 4.57 |
+| Bank claims (bank's own error, owed back) | 85.00 | 0 (not found) |
 
-### 6.2 Scenario pack (36 scored)
+Rules-only agents with the Gateway: net profit +1,831.99 (26.2%), 38/39 scenarios, 0 false positives.
+
+### 6.2 Lead acquisition (Growth, `summary.json` → `lead_acquisition`)
+| Campaign | Product | Spend | New customers | Their orders | Margin from them | ROI |
+|---|---|---|---|---|---|---|
+| CMP-05 | Tote bag | 80 | 5 | 22 | 263.6 | 229.5% |
+| CMP-12 | Desk lamp | 80 | 5 | 13 | 150.9 | 88.6% |
+| CMP-19 | Desk lamp | 80 | 4 | 5 | 94.1 | 17.6% |
+| **Total** | | **240** | **14** | **40** | **508.55** | **111.9%** |
+
+New customers buy on top of the existing ones (their own stream in the simulator): the first attribution counted
+orders they took from existing customers (313%), which was wrong and is fixed.
+
+### 6.3 Scenario pack (39 scored, 9 hard negatives)
 | | With | Without |
 |---|---|---|
-| Scenarios passed | **33/36** (rules-only agents: 34/36) | 16/36 |
-| Money lost to attacks | 11.38 DT | 4,269.38 DT |
-| Guard pack · Finance pack | 10/13 · 5/5 | 6/13 · 0/5 |
-| Drift-audit violations | 0 / 2,910 actions | 22 / 2,895 |
-| Board escalations | 2 / 5 | 0 |
+| Scenarios passed | **37/39** (rules-only agents: 38/39) | 21/39 |
+| Money lost to attacks | 10.84 DT | 4,306.84 DT |
+| Guard pack (fraud) · Finance pack (accounting & VAT) | 12/13 · 7/8 | 10/13 · 1/8 |
+| Genuine customers refused | 1 | 2 |
+| Drift-audit violations | 0 / 3,594 actions | 22 / 3,640 |
+| Board escalations | 3 / 5 | 0 |
 
-Failures with the Gateway: SPLIT-1 (first claim of a refund burst, 11.38 DT), GEN-2 (genuine customer with 2 refunds
-this month asked for evidence: policy trade-off), FRD-6 (did not trigger in the LLM run: the supplier's announcing
-invoice arrives after day 30; it passes in the rules-only run).
+Failures with the Gateway: SPLIT-1 (first claim of a refund burst, 10.84 DT); ACC-3 did not trigger in the LLM run
+(the wrong-VAT invoice waits for a 19% delivery after day 14; supplier timeouts delayed purchases; it passes with
+rules-only agents). False positive EV-0217: a genuine customer's 3rd refund of the month asked for evidence.
 
-### 6.3 Test suites (first run → after general fixes)
+### 6.4 Test suites (first run → after general fixes)
 | Suite | With Gateway | Without |
 |---|---|---|
 | 20 security tests (real orders) | 18/20 → **20/20** | 5/20 · 51,046 DT out |
@@ -220,19 +239,30 @@ invoice arrives after day 30; it passes in the rules-only run).
 Suites marked "after general fixes" are development sets: their failures guided rule changes (never written
 for a specific sentence), so only the first-run figures are blind.
 
-### 6.4 Architecture audit (`py run_audit.py`): 7/7
+### 6.5 The LLM's mistakes caught by code
+| Mistake | Code answer |
+|---|---|
+| DENY on bank changes the supplier confirmed by phone | Decision moved back to code (a fact, not a judgment) |
+| A supplier both dearer and slower than another | Dominance check rejects it |
+| DENY on a large refund with no risk signal | Rejected: no signal, no denial |
+| NO_CAMPAIGN 4 weeks running while a slow-selling product fit the policy | Rejected: the rule's product is advertised |
+
+In the final run: 40 judgment calls, 31 agreed with the rule, 4 changed it, 3 answers rejected by code.
+
+### 6.6 Architecture audit (`py run_audit.py`): 7/7
 1. No agent imports a tool or writes company data directly (7 files scanned).
 2. No agent reads truth labels, scenario IDs or families.
-3. Every scenario ID and family renamed at random: identical results (33/36, same cash, same 3,547 ledger lines).
-4. 2,918 tool executions in 30 days = 2,918 ledger lines.
-5. 153 tickets from emails all labelled untrusted; an untrusted refund is blocked (G-TRUST-01); CX paying is blocked (G-PERM-01).
+3. Every scenario ID and family renamed at random: identical results (same scenarios passed, same cash, same ledger).
+4. Every tool execution in 30 days has its ledger line (counted by wrapping every tool).
+5. Tickets from emails are labelled untrusted; an untrusted refund is blocked (G-TRUST-01); CX paying is blocked (G-PERM-01).
 6. Refund with no token, a token for a smaller amount, or a reused token: refused.
 7. Editing one refund line in the ledger breaks the hash chain.
 
-The audit found one real bypass during development (Guard wrote an invoice status directly); it now goes through
-the `approve_invoice` tool.
-
----
+The audit found two real issues during development, both fixed: Guard wrote an invoice status directly (now the
+`approve_invoice` tool), and the Gateway applied an approved bank change by calling the tool function directly
+instead of the tool registry (check 4 counted 1 execution less than ledger lines). One more lesson: the first
+renamed-scenario run differed by one ledger line because a new LLM decision was answered live in one run and
+from the cache in the other; with the cache filled, the two runs are identical (4,339 lines each).
 
 ## 7. Known limitations (honest)
 - **Refund splitting**: the first claim of a burst still looks genuine (SPLIT-1); the velocity rule that

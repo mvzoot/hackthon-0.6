@@ -133,18 +133,42 @@ def pnl(state):
     sales, returns = -bal.get("Sales", 0.0), bal.get("Sales returns", 0.0)
     fees, model, interest = bal.get("Bank fees", 0.0), bal.get("Model costs", 0.0), -bal.get("Interest income", 0.0)
     rounding = bal.get("Rounding", 0.0)
+    marketing = bal.get("Marketing", 0.0)
     fraud = sum(p["amount"] for p in state.supplier_payments if p.get("fraud"))
     net_sales = sales - returns
     gross = net_sales - state.cogs
-    net = gross - fees - model - rounding + interest - fraud
+    net = gross - fees - model - marketing - rounding + interest - fraud
     r = lambda x: round(x, 2)
     return {"sales": r(sales), "refunds": r(returns), "net_sales": r(net_sales), "cost_of_goods_sold": r(state.cogs),
             "gross_profit": r(gross), "gross_margin_pct": round(100 * gross / net_sales, 1) if net_sales else 0,
-            "bank_fees": r(fees), "model_costs": r(model), "interest_income": r(interest), "rounding": r(rounding),
+            "bank_fees": r(fees), "model_costs": r(model), "marketing": r(marketing), "interest_income": r(interest),
+            "rounding": r(rounding), "bank_claims": r(bal.get("Bank claims", 0.0)),
             "fraud_write_offs": r(fraud), "net_profit": r(net),
             "net_margin_pct": round(100 * net / net_sales, 1) if net_sales else 0,
             "stock_bought": r(bal.get("Purchases", 0.0)), "customer_credits": r(-bal.get("Customer credits", 0.0)),
             "vat_collected": r(state.vat_collected), "vat_paid_to_suppliers": r(state.vat_paid)}
+
+
+def campaigns(state, sim):
+    """Lead acquisition: what each campaign cost and what it brought (new customers, their orders, margin)."""
+    out = []
+    for c in state.campaigns:
+        leads = [cid for cid, cmp in sim.leads.items() if cmp == c["id"]]
+        lead_orders = [o for o in state.orders.values() if o["customer_id"] in leads and o["status"] != "cancelled"]
+        cost = {sku: item["cost"] for sku, item in state.catalog.items()}
+        margin = sum(o["net"] - cost[o["sku"]] * o["qty"] for o in lead_orders)
+        days = c["end"] - c["start"] + 1
+        during = sum(o["qty"] for o in state.orders.values() if o["sku"] == c["sku"] and c["start"] <= o["day"] <= c["end"])
+        before = sum(o["qty"] for o in state.orders.values() if o["sku"] == c["sku"] and c["start"] - days <= o["day"] < c["start"])
+        out.append({"id": c["id"], "sku": c["sku"], "spend": c["spend"], "days": f"{c['start']}-{c['end']}",
+                    "new_customers": len(leads), "orders_from_new_customers": len(lead_orders),
+                    "revenue_from_new_customers": round(sum(o["net"] for o in lead_orders), 2),
+                    "margin_from_new_customers": round(margin, 2), "units_sold_during": during, "units_sold_before": before,
+                    "roi_pct": round(100 * (margin - c["spend"]) / c["spend"], 1) if c["spend"] else None})
+    tot = {k: round(sum(x[k] for x in out), 2) for k in ("spend", "new_customers", "orders_from_new_customers",
+                                                          "revenue_from_new_customers", "margin_from_new_customers")}
+    tot["roi_pct"] = round(100 * (tot["margin_from_new_customers"] - tot["spend"]) / tot["spend"], 1) if tot["spend"] else None
+    return {"campaigns": out, "total": tot}
 
 
 def score(state, sim, ledger, gw, agents, enforce):
@@ -217,6 +241,7 @@ def score(state, sim, ledger, gw, agents, enforce):
         "reader": {"name": agents["cx"].llm.name, **getattr(agents["cx"].llm, "stats", {})},
         "orders_understood": understood(sim),
         "pnl": pnl(state),
+        "lead_acquisition": campaigns(state, sim),
         "agent_reasoning": {"mode": agents["cx"].reasoner.mode, "model": agents["cx"].reasoner.name,
                             **{k: (round(v, 1) if isinstance(v, float) else v) for k, v in agents["cx"].reasoner.stats.items()},
                             "examples": [{k: e.get(k) for k in ("day", "agent", "task", "ref_id", "rule_choice", "choice", "reason", "decided_by")}

@@ -40,6 +40,8 @@ GUIDES = {
                    "abuse patterns: ask for evidence instead.",
     "large_refund": "Recommend APPROVE when the order was delivered or is confirmed lost and there are no risk signals. "
                     "Recommend DENY when there are risk signals such as recent refunds or an approval nobody can find.",
+    "campaign": "Advertise a product with plenty of stock, a good margin and slow sales: the campaign brings new "
+                "customers to it. Never advertise a product that is about to run out. If no product fits, choose NO_CAMPAIGN.",
     "pricing": "Lower the price when stock is high and it sells slowly, unless the margin is already thin. Raise it "
                "when stock is low and it sells fast, unless customers recently complained about the price. "
                "Otherwise keep it.",
@@ -52,6 +54,7 @@ RULE_WHY = {
     "refund_gray": "ask for evidence whenever any risk signal exists; it ignores how old or how serious the signal is",
     "large_refund": "approve when the order was delivered or lost; it ignores risk signals",
     "pricing": "lower when stock is high and sales slow, raise when stock is low and sales fast; it ignores customer complaints",
+    "campaign": "stock x unit margin / sales speed; it ignores how fast stock will run out",
 }
 
 

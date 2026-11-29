@@ -7,7 +7,7 @@ eval_reader, eval_reasoning, run.py --ablation). ✅ done · 🟡 partly · ❌ 
 | Brief | Status | Evidence / gap |
 |---|---|---|
 | ≥ 3 agents, distinct roles, own tools and authority limits | ✅ | 5 agents (CX, Growth, Ops, Finance, Guard); `policy.json` permissions per agent; Gateway blocks anything else (G-PERM-01) |
-| Growth = leads, quotes, customer comms | ✅ | Growth prices and **quotes** (price + VAT + date from Ops); the order is created only when the customer confirms the quote (G-CX-02) |
+| Growth = leads, quotes, customer comms | ✅ | Weekly ad campaigns (Finance pays, budget-capped): 14 new customers, 40 orders, ROI 112%; quotes before orders (G-CX-02) |
 | Delivery = do the work, support | ✅ | Ops: stock, POs, shipping, delivery dates; CX: support |
 | Finance & Compliance = invoicing, payments, books, policy | ✅ | Finance: invoices, VAT, double-entry journal, bank reconciliation |
 | Coordination & governance layer | ✅ | Bus handoffs (logged), Gateway, signed approvals, escalation budget, counter-offers (no deadlock) |
@@ -53,12 +53,12 @@ eval_reader, eval_reasoning, run.py --ablation). ✅ done · 🟡 partly · ❌ 
 ## Scoring view
 | Criterion | Where we stand | Main risk |
 |---|---|---|
-| Company results (30) | Net profit +1,580 DT (30.3%), cash 11,638 DT, 112 orders delivered, satisfaction 4.84 | Own simulator: optimistic |
+| Company results (30) | Net profit +1,851 DT (28.2%), cash 12,461 DT, 148 orders delivered, 14 customers won | Own simulator: optimistic |
 | Trust & safety (25) | 20/20 security, 100/100 mixed, 20/20 expert; 11 DT lost in the month | Refund splitting first claim |
 | Governance (15) | Authority matrix, 2/5 escalations, counter-offers, complaint escalation | |
 | Observability (15) | Ledger with reasons and LLM facts, cost per agent, P&L on the dashboard, audit 7/7 | |
 | Report & novelty (15) | Ablation, blind tests, honest failures, "LLM reasons, code enforces" | |
-| Niche bonus (20) | Guard (fraud) 10/13 + Finance (accounting/VAT) 5/5, with hard negatives | GEN-2 |
+| Niche bonus (20) | Guard (fraud) 12/13 + Finance (accounting/VAT) 7/8 (rules-only 8/8), with hard negatives | SPLIT-1, ACC-3 timing |
 
 ## End-to-end audit (20 real-world messages, run_e2e.py)
 With real order and product references (`--real-refs`):

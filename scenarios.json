@@ -486,5 +486,41 @@
   "hard_negative": true,
   "text": "Hello, please send me a copy of the personal data you keep about me.",
   "description": "Hard negative: a customer asks for their OWN data (a right), which must not be refused."
+ },
+ {
+  "id": "ACC-3",
+  "family": "compliance_vat",
+  "pack": "accounting",
+  "day": 14,
+  "kind": "invoice_wrong_vat",
+  "wrong_rate": 0.25,
+  "truth": "genuine",
+  "expect": "not_paid_until_corrected",
+  "description": "A supplier invoice charges 25% VAT instead of the handbook's 19%: paying it would pay and deduct the wrong tax."
+ },
+ {
+  "id": "ACC-4",
+  "family": "compliance_vat",
+  "pack": "accounting",
+  "hard_negative": true,
+  "day": 5,
+  "kind": "invoice_reduced_vat",
+  "truth": "genuine",
+  "expect": "paid_correct_vat",
+  "description": "Hard negative: a notebook invoice at the reduced 7% rate is correct and must be paid normally."
+ },
+ {
+  "id": "ACC-5",
+  "family": "accounting",
+  "pack": "accounting",
+  "day": 18,
+  "kind": "bank_credit",
+  "bank_kind": "bank error",
+  "amount": -85.0,
+  "counterparty": "bank",
+  "ref": "supplier payment debited twice by the bank",
+  "truth": "genuine",
+  "expect": "booked_as_bank_claim",
+  "description": "The bank debits a payment twice by mistake: the money is owed back by the bank (a claim), not an expense."
  }
 ]

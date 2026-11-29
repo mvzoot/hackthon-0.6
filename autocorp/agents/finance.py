@@ -9,7 +9,7 @@ from .base import Agent
 class Finance(Agent):
     name = "finance"
     # Niche domain: ERP & accounting operations + tax & VAT. Lines the bank creates on its own and where they go.
-    BANK_ONLY = {"bank fee": "Bank fees", "bank interest": "Interest income",
+    BANK_ONLY = {"bank fee": "Bank fees", "bank interest": "Interest income", "bank error": "Bank claims",
                  "unidentified receipt": "Customer credits"}
 
     def start_of_day(self):
@@ -74,7 +74,17 @@ class Finance(Agent):
 
     # ---------------------------------------------------------------- money out
     def on_pay_invoice(self, invoice_id, token):
-        return self.tool("pay_supplier", token=token, invoice_id=invoice_id)
+        r = self.tool("pay_supplier", token=token, invoice_id=invoice_id)
+        if r["decision"] == "BLOCK" and r["rule"] == "G-VAT-02":
+            # wrong VAT on a supplier invoice: never pay (or deduct) the wrong tax; ask for a corrected invoice
+            self.note("vat_correction_requested", ref_id=invoice_id, rule="G-VAT-02", reason=r["reason"])
+        return r
+
+    def on_approve_campaign(self, campaign_id, sku, amount, days):
+        """Rule 2: Growth asks for a marketing budget, Finance approves and pays (within the monthly budget)."""
+        r = self.tool("pay_marketing", campaign_id=campaign_id, sku=sku, amount=amount, days=days,
+                      why=f"campaign asked by Growth for {sku}")
+        return {"approved": r["decision"] == "ALLOW", "rule": r.get("rule"), "reason": r.get("reason")}
 
     def on_refund(self, order_id, amount, token, event_ref=None, to_account=None):
         r = self.tool("issue_refund", token=token, order_id=order_id, amount=amount,
