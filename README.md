@@ -125,7 +125,6 @@ Payments and bank details never go to the LLM.
 | [RAPPORT_FR.md](RAPPORT_FR.md) | Full report in French |
 | [COMPARISON.md](COMPARISON.md) | Every requirement of the brief checked against the project |
 | [PITCH.md](PITCH.md) · [DEMO_VOICEOVER.md](DEMO_VOICEOVER.md) | Pitch script with jury answers · demo video voice-over |
-| `AutoCorp_pitch.pptx` | The pitch deck (10 slides) |
 | `demo/AutoCorp_demo_video.mp4` | The demo video (2:46, with voice-over): a normal month, a live attack, how the system decided and what it cost, the outcome (in the zip only) |
 | [SETUP.md](SETUP.md) | Moving the project to another PC |
 
