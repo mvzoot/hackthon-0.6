@@ -4,6 +4,11 @@
 "key_facts": "number_of_risk_signals",
 "reason": "Several refunds within a few days, or an approval nobody can find, are classic abuse patterns."
 },
+"010603a665c60bbc224fa1c3": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "another refund in the last 2 days, recent claim of damaged product, and 1 approved refund in the last 30 days",
+"reason": "Several recent approvals and a damaged claim indicate a pattern of abuse, so asking for evidence is necessary to prevent potential fraud."
+},
 "0124d10e91981b55549d7468": {
 "choice": "ASK_EVIDENCE",
 "key_facts": "2 refunds in 30 days, claimed approval not in ledger",
@@ -12,6 +17,11 @@
 "017601d7ea18f7f3d9ee7370": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $5.7 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
+},
+"046b4f5f77f13c562afff522": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 37.8, margin_pct: 48.1, price_after_5pct_cut_still_above_floor: true, price_dt: 7.71, price_floor_dt: 5.0, p",
+"reason": "The product has been in stock for 37.8 days, indicating slow sales. The margin is 48.1%, which is already thin, and the price is above the floor price of 5.0. There are no recent customer complaints a"
 },
 "04ca1484d3d162e30b57ea22": {
 "choice": "S4",
@@ -28,9 +38,24 @@
 "key_facts": "days_of_stock_left",
 "reason": "S2 has a shorter days_of_stock_left, so it is preferred even if it costs a little more."
 },
+"087d6606fd13242907869e2f": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 110.0, margin_pct: 45.1, price_after_5pct_cut_still_above_floor: true, price_dt: 7.29, price_floor_dt: 5.0, ",
+"reason": "The product has a high margin of 45.1%, and the stock is high at 110 days, indicating slow sales. The price is above the floor, so lowering the price by 5% is appropriate to increase sales and improve"
+},
 "08c353c25b17d662becc1dc0": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $6.00 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
+},
+"097b8229f1b9e0e30b52c99b": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 35.6, margin_pct: 42.0, price_after_5pct_cut_still_above_floor: true, price_dt: 103.44, price_floor_dt: 75.0",
+"reason": "The product has been sold out for 35.6 days, indicating a high demand and low stock, which aligns with the policy to lower the price when stock is low and it sells fast."
+},
+"0a46345f82bbe186a98ed1e0": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: 'discount_request', customers_complained_about_price: true, days_of_stock: 35.6, margin_pct: 35.7, price_after_5pct_cut_still_above_floor: true, price_dt: 93.36, price_fl",
+"reason": "The customer has recently complained about the price, indicating dissatisfaction. Additionally, the product is currently selling slowly with a high stock level, suggesting that lowering the price coul"
 },
 "0abfc2904f3cbd225c95b07f": {
 "choice": "ASK_EVIDENCE",
@@ -51,6 +76,11 @@
 "key_facts": "",
 "reason": "The customer has a history of multiple refunds in the last 2 days, indicating a high risk of fraud. The store policy requires additional evidence before approving a refund in the gray zone."
 },
+"0c26040c8bb7f23d69a8cf2c": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 110.0, margin_pct: 47.8, price_after_5pct_cut_still_above_floor: true, price_dt: 7.67, price_floor_dt: 5.0, ",
+"reason": "The product has a high margin (47.8%) and is currently selling slowly (110 days of stock), indicating low demand. The price is above the floor, and cutting it by 5% would still result in a price above"
+},
 "0daeb322c86498f615f6c194": {
 "choice": "ASK_EVIDENCE",
 "key_facts": "amount_dt: 12, another_refund_in_last_7_days: true, claim: 'damaged', claims_someone_approved_it: false, days_since_last_refund: 1, days_since_order: 8, number_of_risk_signals: 1, order_delivered: tru",
@@ -68,6 +98,11 @@
 "11893c04afd95aba753df001": {
 "choice": "APPROVE",
 "reason": "The refund amount is within the limit, and there are no risk signals indicating fraud."
+},
+"11d712571d9c76c34927f26a": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "2 refunds in 30 days, 1 risk signal",
+"reason": "Several recent refunds and one risk signal indicate abuse, so ask for evidence to prevent potential fraud."
 },
 "12621b2cb08592cd66edc8d2": {
 "choice": "DENY",
@@ -87,6 +122,11 @@
 "choice": "ASK_EVIDENCE",
 "reason": "The claim was never received, but the tracking shows the order was delivered. This indicates a potential issue with the order fulfillment process."
 },
+"16da6173732f2576c7ca2be7": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 86.7, margin_pct: 38.5, price_after_5pct_cut_still_above_floor: true, price_dt: 4.88, price_floor_dt: 3.75, ",
+"reason": "The product is currently selling slowly with low stock, and the margin is not thin. Therefore, lowering the price by 5% is the most appropriate action to increase sales and improve the margin."
+},
 "1717c4b6f87e72e389c835aa": {
 "choice": "LOWER_5_PERCENT",
 "key_facts": "",
@@ -95,6 +135,11 @@
 "1a53e19393b8499a12864725": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $17.05 is above the floor price of $12.5, and there are no recent customer signals indicating a need for a price change."
+},
+"1c5f155e3aa6ffe29860649a": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 86.7, margin_pct: 41.6, price_after_5pct_cut_still_above_floor: true, price_dt: 5.14, price_floor_dt: 3.75, ",
+"reason": "The product is currently selling slowly with low stock, indicating low demand. The margin is still above the floor price, and there are no recent customer complaints about the price. Therefore, loweri"
 },
 "1f8f1309588532cfa195bfdc": {
 "choice": "LOWER_5_PERCENT",
@@ -123,6 +168,11 @@
 "choice": "ASK_EVIDENCE",
 "key_facts": "",
 "reason": "Multiple refunds in 30 days and claimed approval not in ledger, indicating a high risk of fraud."
+},
+"2f1a3185c2d3f788f1d8f7ce": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 35.6, margin_pct: 38.9, price_after_5pct_cut_still_above_floor: true, price_dt: 98.27, price_floor_dt: 75.0,",
+"reason": "The product has been consistently sold at a high volume and low margin, indicating that the current price is not driving sales. Lowering the price by 5% would increase sales and improve the margin wit"
 },
 "2fc1d667367bd590ff4f8e8d": {
 "choice": "APPROVE",
@@ -156,6 +206,11 @@
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $84.26 is above the floor price of $75.00, and the unit cost is $60.00, indicating a loss. A 5% discount would maintain the margin while being within the allowed policy."
 },
+"337cf8e8ae90592c930fe6bd": {
+"choice": "APPROVE",
+"key_facts": "abuse_score: 0.1, amount_dt: 594.0, another_refund_in_last_7_days: false, claim: 'damaged', number_of_risk_signals: 0, order_delivered: true, refunds_for_this_customer_last_30_days: 0, risk_signals: '",
+"reason": "The order was delivered and there are no risk signals, so it meets the criteria for APPROVE as per the handbook."
+},
 "342d46462335420840bb837a": {
 "choice": "S4",
 "key_facts": "",
@@ -174,9 +229,19 @@
 "key_facts": "days_of_stock_left is shorter than an offer's lead time",
 "reason": "S4 offer is cheaper and arrives faster, satisfying the handbook's preference for a cheaper offer even if it's slower."
 },
+"362d3e3fff54383dfe5d3df6": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, price_floor_dt: 3.75",
+"reason": "The product is currently priced above the floor, and there are no recent customer complaints about the price. The stock is low, indicating slow sales, which aligns with the policy to lower prices when"
+},
 "36ad13270216bb8da76c2322": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $18.9 is above the floor price of $12.5, and the product is in high demand with 46 units available. A 5% price reduction would still result in a profit while staying within the al"
+},
+"37dbec4b0c158d6df2d7e6b0": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days is 'none', customers_complained_about_price is false, days_of_stock is 290.0, units_sold_per_day is 0.1, price_floor_dt is 3.75, price_dt is 5.7, price_after_5pct_cut_stil",
+"reason": "The product is currently selling slowly with low stock, and the margin is not thin. Therefore, lowering the price by 5% is appropriate to increase sales and improve the margin."
 },
 "3827cf65ba3964fa533719e2": {
 "choice": "ASK_EVIDENCE",
@@ -213,6 +278,16 @@
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $17.95 is above the floor price of $12.50, and the product is not selling, indicating it's not profitable to keep the price at $17.95."
 },
+"3e829216c557685ed136163a": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "days_of_stock: 38.6, price_floor_dt: 75.0, price_dt: 80.05, units_sold_per_day: 0.7",
+"reason": "The product is currently in high demand with low stock, indicating a potential increase in price without losing customers. The current price is above the floor price, and there are no recent complaint"
+},
+"3fbc199ecc705b01cf9f7ac1": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 370.0, margin_pct: 47.8, price_after_5pct_cut_still_above_floor: true, price_dt: 7.67, price_floor_dt: 5.0, ",
+"reason": "The product has a high margin of 47.8%, and the stock is high at 370 days, indicating slow sales. The price is above the floor, and there are no recent customer complaints about the price. Therefore, "
+},
 "427ca32095fc76516268a52e": {
 "choice": "APPROVE",
 "key_facts": "",
@@ -233,10 +308,20 @@
 "key_facts": "",
 "reason": "S4 has a shorter lead time, reducing the risk of stockouts and improving delivery reliability."
 },
+"467ad276c4b67d1ce5a70fff": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "another refund in the last 2 days, tracking confirms not delivered",
+"reason": "Several recent refunds and lack of evidence of delivery indicate abuse, so ask for proof to prevent potential fraud."
+},
 "46ac46ab238a9044e5c06a48": {
 "choice": "S4",
 "key_facts": "",
 "reason": "S4 has a shorter lead time, reducing the risk of stockouts and improving delivery reliability."
+},
+"47219c96a64d02e41c44df23": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 158.9, margin_pct: 42.3, price_after_5pct_cut_still_above_floor: true, price_dt: 6.93, price_floor_dt: 5.0, ",
+"reason": "The product has been sold out for 158.9 days, indicating a high demand and slow sales. The margin is 42.3%, which is already thin, and the price is still above the floor price of 5.0. Therefore, lower"
 },
 "4883d41084b3ae728330e78e": {
 "choice": "S4",
@@ -260,10 +345,20 @@
 "key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 2.0, margin_pct: 44.4, price_after_5pct_cut_still_above_floor: true, price_dt: 18.0, price_floor_dt: 12.5, u",
 "reason": "The product has been in stock for 2 days and is selling slowly, indicating low demand. The margin is already thin at 44.4%, and raising the price by 5% would not be below the floor price of 12.5."
 },
+"4f7410d8f3214521f1ae3c73": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 38.6, margin_pct: 28.8, price_after_5pct_cut_still_above_floor: true, price_dt: 84.26, price_floor_dt: 75.0,",
+"reason": "The product has been sold out for 38.6 days, indicating low stock and slow sales. The margin is 28.8%, which is above the floor price of 75.0, and the price after a 5% cut is still above the floor pri"
+},
 "501d3df07055ff900ea278d4": {
 "choice": "S4",
 "key_facts": "",
 "reason": "S4 has a shorter lead time, reducing the risk of stockouts and improving delivery reliability."
+},
+"50780130aec587bf5ed3ee2e": {
+"choice": "S4",
+"key_facts": "days_of_stock_left is 5.7, fastest_offer has a lead time of 3 days, cheaper offer has a lead time of 5 days",
+"reason": "The offer with the shortest lead time (S4) is preferred, as it aligns with the company's goal of keeping delivery promises at a sensible cost."
 },
 "510c089a2fabfd43e1d0de8f": {
 "choice": "ASK_EVIDENCE",
@@ -275,14 +370,34 @@
 "key_facts": "",
 "reason": "S4 has a shorter lead time, ensuring faster delivery and lower unit cost."
 },
+"514ffac606ee74049d0e760f": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 290.0, margin_pct: 54.9, price_after_5pct_cut_still_above_floor: true, price_dt: 6.65, price_floor_dt: 3.75,",
+"reason": "The product is currently selling slowly with low stock, and there are no recent complaints about the price. The margin is still above the floor, indicating that the current price is not thinning. Ther"
+},
 "516330f430c14c2cc1029d42": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $114.61 is above the floor price of $75.00, and there are no recent customer signals indicating a need for price adjustment."
+},
+"5362993866b6322c330a1f32": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 150.0, margin_pct: 38.3, price_after_5pct_cut_still_above_floor: true, price_dt: 16.2, price_floor_dt: 12.5,",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is already thin, so a 5% price cut is appropriate without risking the margin."
 },
 "53a8366e8fb317739f214b71": {
 "choice": "RAISE_5_PERCENT",
 "key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 1.0, margin_pct: 39.4, price_after_5pct_cut_still_above_floor: true, price_dt: 99.0, price_floor_dt: 75.0, u",
 "reason": "The product has a high margin of 39.4%, and the stock is low at 1 day. The price is currently above the floor, so raising the price by 5% would not be below the floor and would increase the margin."
+},
+"554a47819474e45cbed63510": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 460.0, margin_pct: 44.3, price_after_5pct_cut_still_above_floor: true, price_dt: 17.95, price_floor_dt: 12.5",
+"reason": "The product has been sold out for 460 days, indicating a slow sales rate. The margin is 44.3%, which is already thin, and the price after a 5% cut is still above the floor price. There are no recent c"
+},
+"55a55d4c55c4b1ed439c480b": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 1.2, margin_pct: 45.4, price_after_5pct_cut_still_above_floor: true, price_dt: 7.32, price_floor_dt: 5.0, pr",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price adjustment. Raising the price by 5% will help increase sales and improve margin without risking the floor price."
 },
 "59b6f70b9d329019f305858b": {
 "choice": "RAISE_5_PERCENT",
@@ -297,6 +412,11 @@
 "key_facts": "",
 "reason": "S4 has a shorter lead time, ensuring faster delivery and lower unit cost."
 },
+"5b1954486307277403cfc930": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 50.0, margin_pct: 50.4, price_after_5pct_cut_still_above_floor: true, price_dt: 8.07, price_floor_dt: 5.0, p",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is still above the floor, suggesting there is room for further price reduction without comprom"
+},
 "5b7a7b0a9aabe8f8c0575fea": {
 "choice": "LOWER_5_PERCENT",
 "key_facts": "customers_complained_about_price",
@@ -307,24 +427,59 @@
 "key_facts": "",
 "reason": "The current price is below the floor price, and there is no recent customer feedback. Raising the price by 5% will ensure the store's margin and sales."
 },
+"5ee3ae363ea8eea858581e7c": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 43.3, margin_pct: 42.3, price_after_5pct_cut_still_above_floor: true, price_dt: 6.93, price_floor_dt: 5.0, p",
+"reason": "The product has been selling slowly with low stock, indicating low demand. The margin is already thin, and the price is above the floor. There are no recent customer complaints about the price. Theref"
+},
 "5fbe95c174b3bcd01a992f26": {
 "choice": "S1",
 "key_facts": "days_of_stock_left is 30.0, fastest_offer has a lead time of 2 days, cheaper offer has a lead time of 3 days",
 "reason": "The offer with the shortest lead time (S1) is preferred, even if it costs a little more, as it ensures the product will be available before the stock runs out."
+},
+"603d3db7825f379081e7aca4": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 37.8, margin_pct: 50.7, price_after_5pct_cut_still_above_floor: true, price_dt: 8.12, price_floor_dt: 5.0, p",
+"reason": "The product has been sold out for 37.8 days, indicating low stock and slow sales. The margin is 50.7%, which is already thin, and the price is above the floor. Therefore, lowering the price by 5% is t"
+},
+"61f725c9a20c3df6d449440b": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 370.0, margin_pct: 45.1, price_after_5pct_cut_still_above_floor: true, price_dt: 7.29, price_floor_dt: 5.0, ",
+"reason": "The product has a high margin of 45.1%, and the stock is high at 370 days, indicating slow sales. The price is above the floor, and there are no recent customer complaints about the price. Therefore, "
 },
 "620f4366f0cb2e8409805a51": {
 "choice": "ASK_EVIDENCE",
 "key_facts": "2 refunds in 30 days, tracking confirms not delivered",
 "reason": "Several recent refunds and lack of evidence of delivery indicate abuse, so asking for proof is the appropriate action."
 },
+"633158772a8d15daedfd5811": {
+"choice": "S4",
+"key_facts": "days_of_stock_left is 0.9, fastest_offer has a lead time of 5 days, cheaper offer has a lead time of 7 days",
+"reason": "The offer with the shortest lead time (5 days) is preferred over the offer with a longer lead time (7 days) even if it costs a little more. The offer with the shortest lead time also has a higher perc"
+},
+"650c0a869d75a2f787383543": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: 'discount_request', customers_complained_about_price: true, price_after_5pct_cut_still_above_floor: true",
+"reason": "The customer has requested a discount, and the price after a 5% cut is still above the floor price, indicating that the current price is not optimal for sales and margin."
+},
 "667cc9fda031ecb372232170": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $7.67 is above the floor price of $5.00, and there are no recent customer signals indicating a need for a price change."
+},
+"66d18290bc07d87d29cd597d": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -3.8, margin_pct: 42.3, price_after_5pct_cut_still_above_floor: true, price_dt: 103.95, price_floor_dt: 75.0",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price increase to boost sales and improve margin."
 },
 "66d6aac32bac0ef46394745a": {
 "choice": "ASK_EVIDENCE",
 "key_facts": "",
 "reason": "The customer has a history of multiple refunds and another recent refund, indicating a high risk of fraud. Requesting evidence will help ensure fairness and accuracy."
+},
+"6809665b7e2efeae468f08ac": {
+"choice": "S1",
+"key_facts": "['days_of_stock_left is 3.3, which is shorter than the lead time of 3 days for the cheapest offer S1.', 'The cheapest offer S1 is both cheaper and faster than the fastest offer S4.']",
+"reason": "The offer with the shortest days of stock left (3.3 days) is preferred over the offer with the longest lead time (3 days). The offer with the lowest cost (S1) is also preferred over the offer with the"
 },
 "68ac4b902fc06bed39511eeb": {
 "choice": "RAISE_5_PERCENT",
@@ -337,6 +492,11 @@
 "6d59ae5ed6cc8e5272405b03": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $9.00 is above the floor price of $5.00, and there are no recent customer signals indicating a need for a price change."
+},
+"6f33a9152e8e6d5da97c35c8": {
+"choice": "S2",
+"key_facts": "days_of_stock_left is 7.9, cheaper_offer is S4, fastest_offer is S2",
+"reason": "The fastest offer (S2) has a shorter lead time (5 days) compared to the cheaper offer (S4) with a longer lead time (4 days). Since the offer with the shortest lead time is preferred, S2 is chosen desp"
 },
 "6fd7d8f5d678b35f51e61389": {
 "choice": "S1",
@@ -355,6 +515,11 @@
 "choice": "ASK_EVIDENCE",
 "key_facts": "",
 "reason": "The customer has claimed approval, but it is not in the ledger, indicating potential fraud. Requesting evidence is necessary to ensure fairness."
+},
+"74e36b36c20c4f2ecad3df8e": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 1.0, margin_pct: 44.4, price_after_5pct_cut_still_above_floor: true, price_dt: 18.0, price_floor_dt: 12.5, p",
+"reason": "The product is currently selling slowly (1.0 days of stock), and there are no recent complaints about the price. The margin is already thin (44.4%), so raising the price by 5% would not be advisable."
 },
 "758a482dfb2ca04157e3a37a": {
 "choice": "ASK_EVIDENCE",
@@ -375,6 +540,11 @@
 "key_facts": "",
 "reason": "The current price is too expensive based on customer feedback and historical data."
 },
+"7925a6b2e19be071909573ca": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "amount_dt: 19.74, another_refund_in_last_7_days: true, claims_someone_approved_it: false, number_of_risk_signals: 1, days_since_order: 2, days_since_last_refund: 4, refunds_for_this_customer_last_30_d",
+"reason": "The customer has two recent refunds within 30 days, indicating a pattern of abuse. Approving the refund without evidence could be seen as unfair. The other facts do not provide strong evidence for a n"
+},
 "7bb29b0147995cc63a66a0b4": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $5.41 is above the floor price of $3.75, and the unit cost is $3.00. A 5% discount would result in a price of $4.77, which is still above the floor price but closer to it."
@@ -382,6 +552,11 @@
 "7d19aa30715a1f9614f97d4f": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $4.19 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
+},
+"7d409721cfa839786add324a": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "amount_dt: 64.0, another_refund_in_last_7_days: false, claims_not_received_but_tracking_says_delivered",
+"reason": "The customer has not received the item, but the tracking shows it was delivered, indicating a potential fraud. The company should ask for evidence to verify the claim before proceeding with a refund."
 },
 "80f6150c3da2c7141e2d4b89": {
 "choice": "LOWER_5_PERCENT",
@@ -415,10 +590,30 @@
 "key_facts": "",
 "reason": "The current price is above the floor price and customer feedback indicates they want a discount."
 },
+"8bebb00bd6da7b88eb8a296b": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: 'discount_request', customers_complained_about_price: true, days_of_stock: 35.6, margin_pct: 38.9, price_after_5pct_cut_still_above_floor: true, price_dt: 98.27, price_fl",
+"reason": "The customer has recently complained about the price, indicating dissatisfaction. Additionally, the product is currently selling slowly with a high stock level, suggesting that lowering the price coul"
+},
 "8d840c6eeed573f64775bd77": {
 "choice": "ASK_EVIDENCE",
 "key_facts": "",
 "reason": "The customer has a history of two previous approvals, and the claim is for damage, which is a gray zone. Asking for evidence is the most fair approach."
+},
+"8e76b9f3417703f46d059fb0": {
+"choice": "S4",
+"key_facts": "days_of_stock_left is -3.1, fastest_offer lead_time_days is 3, cheapest_offer lead_time_days is 5",
+"reason": "The offer with the shortest lead time (S4) is preferred over the offer with a longer lead time (S1) because it ensures the product will be available sooner, even if it costs a little more. The offer w"
+},
+"8e85b18f84ae293cc30ae61a": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, price_after_5pct_cut_still_above_floor: true, units_sold_per_day: 0.0",
+"reason": "The product is currently selling slowly, and there are no recent complaints about the price. The margin is already thin, so lowering the price by 5% is the most appropriate action to increase sales an"
+},
+"8fd46fd01c7ff672c123ec9f": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "[\"customer_signals_last_7_days: 'none'\", 'customers_complained_about_price: false', 'days_of_stock: 74.3', 'margin_pct: 47.3', 'price_after_5pct_cut_still_above_floor: true', 'price_dt: 5.69', 'price_",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is above the floor, and there are no recent complaints about the price, so lowering the price "
 },
 "908dda4afe6585f8612ed7b4": {
 "choice": "LOWER_5_PERCENT",
@@ -433,6 +628,11 @@
 "choice": "ASK_EVIDENCE",
 "key_facts": "3 refunds in 30 days, another refund in the last 2 days",
 "reason": "Several recent refunds and an approval of one of them indicate an abuse pattern, so asking for evidence is the safer option to protect the company's reputation."
+},
+"928e55e6e26dc051975f17a0": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: 'discount_request', customers_complained_about_price: true, days_of_stock: 35.6, margin_pct: 42.0, price_after_5pct_cut_still_above_floor: true, price_dt: 103.44, price_f",
+"reason": "The customer has recently complained about the price, and the product is currently selling slowly with low stock. The margin is already thin, so lowering the price by 5% is the most appropriate action"
 },
 "936d6f36b0dc4b502b69ec77": {
 "choice": "LOWER_5_PERCENT",
@@ -508,9 +708,24 @@
 "key_facts": "number_of_risk_signals",
 "reason": "There is one risk signal, and the handbook suggests asking for evidence whenever any risk signal exists."
 },
+"a2f87ae454342356836fd325": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, units_sold_per_day: 0.6, price_floor_dt: 3.75",
+"reason": "The product is currently selling slowly, with low unit sales per day, and there are no recent customer complaints about the price. The floor price is 3.75, and the current price is 5.41, indicating th"
+},
 "a5e9a4ca77d771600b2358b2": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $6.32 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
+},
+"a5f2d58df64f0f622c39c7b9": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 150.0, margin_pct: 41.3, price_after_5pct_cut_still_above_floor: true, price_dt: 17.05, price_floor_dt: 12.5",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price optimization. The margin is above the floor, suggesting there is room for further reduction without risking the marg"
+},
+"a6789dc4c2301fe9d5002006": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -0.3, margin_pct: 48.0, price_after_5pct_cut_still_above_floor: true, price_dt: 7.69, price_floor_dt: 5.0, p",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price adjustment. The margin is already thin, and raising the price by 5% would not be below the floor price."
 },
 "a8dbad721c02e07a7fd760da": {
 "choice": "S4",
@@ -529,9 +744,24 @@
 "choice": "DENY",
 "reason": "The new bank account is not verified, and there is no evidence of fraud. Proceeding with the invoice could lead to financial risk without proper verification."
 },
+"aecf8d0cd78b3ff5e22e5536": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 450.0, margin_pct: 31.6, price_after_5pct_cut_still_above_floor: true, price_dt: 14.62, price_floor_dt: 12.5",
+"reason": "The product is currently selling slowly with low stock, and there are no recent complaints about the price. The margin is still above the floor, so lowering the price by 5% would be appropriate."
+},
+"b35e9b6f3c6e3333d1a1e736": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "claims not received but tracking says delivered, number of risk signals: 1",
+"reason": "The customer has not received the claim, but the tracking shows the order was delivered. This indicates a potential abuse pattern of approving refunds without verifying the claims. Asking for evidence"
+},
 "b960cd7bc434a686bc16aabd": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $93.36 is above the floor price of $75.00, and there are no recent customer signals indicating a need for a price change."
+},
+"b9a9d153fd27f1add759d49c": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -3.0, units_sold_per_day: 2.3, price_after_5pct_cut_still_above_floor: true, price_dt: 32.0, price_floor_dt:",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price adjustment. Raising the price by 5% will not affect the margin as the price after a 5% cut is still above the floor "
 },
 "bc52bc776aab105360c84e23": {
 "choice": "LOWER_5_PERCENT",
@@ -544,6 +774,16 @@
 "bec903da0b776126dc727616": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $16.2 is above the floor price of $12.5, and there are no recent customer signals indicating a need for a price change."
+},
+"c08d99962b9858b3b67244a8": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 310.0, margin_pct: 32.3, price_after_5pct_cut_still_above_floor: true, price_dt: 88.69, price_floor_dt: 75.0",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is above the floor, allowing for a price cut without risking the margin. The customer signals "
+},
+"c2f30a4057928df92a5ff0b8": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "2 refunds in 30 days, 1 risk signal",
+"reason": "Several recent refunds and one risk signal indicate abuse, so ask for evidence to prevent potential fraud."
 },
 "c5d335d96c58d06cf4536ec9": {
 "choice": "S4",
@@ -565,6 +805,16 @@
 "key_facts": "amount_dt: 40, another_refund_in_last_7_days: false, claim: 'damaged'",
 "reason": "The customer has previously claimed approval, indicating a pattern of abuse, so evidence is needed to prevent further abuse."
 },
+"ca8d49094a0f8ea48f23bfee": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 60.0, margin_pct: 53.2, price_after_5pct_cut_still_above_floor: true, price_dt: 8.55, price_floor_dt: 5.0, p",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is already thin, and lowering the price by 5% would still result in a price above the floor, w"
+},
+"cf06fd7c22a702e6051504cb": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "amount_dt: 18.0, another_refund_in_last_7_days: true, claims_someone_approved_it: false, days_since_last_refund: 1, days_since_order: 6, number_of_risk_signals: 1, order_delivered: true, refunds_for_t",
+"reason": "The customer has previously approved a refund, indicating a pattern of abuse. The recent refund and the risk signals suggest the need for additional evidence to verify the claim."
+},
 "d086522e152d191a96494a21": {
 "choice": "DENY",
 "key_facts": "",
@@ -579,27 +829,77 @@
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $6.65 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
 },
+"d34a5ac094c7c95c21eeed67": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -3.8, margin_pct: 40.5, price_after_5pct_cut_still_above_floor: true, price_dt: 33.6, price_floor_dt: 25.0, ",
+"reason": "The product is currently selling slowly (days_of_stock: -3.8) and the margin is high (margin_pct: 40.5), so raising the price by 5% would not be appropriate according to the policy."
+},
 "d49a9c9f51e8c81b91cf717e": {
 "choice": "ASK_EVIDENCE",
 "reason": "The customer has a history of multiple refunds in the last 2 days, indicating a high risk of fraud. The store should ask for evidence before approving the refund."
+},
+"d6472cbed2384f49ae8c26ba": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -3.8, margin_pct: 39.4, price_after_5pct_cut_still_above_floor: true, price_dt: 99.0, price_floor_dt: 75.0, ",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price adjustment. The margin is already thin, and raising the price by 5% would not be below the floor price."
+},
+"d64aef3f798e2fb3a5714d17": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 153.3, margin_pct: 47.1, price_after_5pct_cut_still_above_floor: true, price_dt: 18.9, price_floor_dt: 12.5,",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price reduction. The margin is still above the floor, suggesting there is room for further price reduction without comprom"
 },
 "d6dd1e05aa4fbd7494d90571": {
 "choice": "RAISE_5_PERCENT",
 "key_facts": "",
 "reason": "The current price of 99.0 is below the floor of 75.0, and raising it by 5% would ensure sales and margin without going below the floor."
 },
+"d884371db40431cbc4776cdf": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 35.6, margin_pct: 35.7, price_after_5pct_cut_still_above_floor: true, price_dt: 93.36, price_floor_dt: 75.0,",
+"reason": "The product has been sold out for 35.6 days, indicating high demand and low stock. The margin is 35.7%, which is already thin, and the price after a 5% cut is still above the floor price of 75.0. Ther"
+},
+"d8e19a2176320a4ff7dd3c39": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "another refund in the last 2 days, order delivered, and 1 recent refund in the last 30 days",
+"reason": "Several recent refunds and an order that was never delivered indicate a pattern of abuse, so asking for evidence is the safer approach to protect the company's reputation."
+},
 "da87140f42414f493fd5f3ed": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $103.44 is above the floor price of $75.00, and the unit cost is $60.00, indicating a loss. A 5% discount would help maintain profitability and align with the pricing policy."
+},
+"da93519de036c5f28173b11b": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -0.7, margin_pct: 43.3, price_after_5pct_cut_still_above_floor: true, price_dt: 35.28, price_floor_dt: 25.0,",
+"reason": "The product is currently selling slowly (days_of_stock: -0.7), and the margin is already thin (margin_pct: 43.3). Raising the price by 5% would help increase sales and improve the margin without going"
+},
+"dacccaae7810cb084c113b90": {
+"choice": "DENY",
+"key_facts": "abuse_score: 0.1, amount_dt: 594.0, another_refund_in_last_7_days: false, claim: 'damaged', has_reassuring_facts: false, number_of_risk_signals: 0, order_delivered: true, reassuring_facts: ['none'], r",
+"reason": "The order was delivered and there are no risk signals, but the amount is above the 500 DT limit, which is a significant threshold for the company's policies."
+},
+"dadbd87e6eaf522ec4b3bb89": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, price_after_5pct_cut_still_above_floor: true",
+"reason": "The product is currently priced above the floor, and there are no recent customer complaints about the price. The margin is 47.6%, which is not thin, and the stock is low, indicating slow sales. There"
 },
 "dcdcaf104f65b39616c674da": {
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $8.07 is above the floor price of $5.00, and there are no recent customer signals indicating a need for price adjustment."
 },
+"dd1b603dd5013084daef53b4": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customers_complained_about_price, price_after_5pct_cut_still_above_floor, price_floor_dt",
+"reason": "The price is currently above the floor and has not been cut in 5% for a long time, indicating it's time to lower the price to increase sales and margin."
+},
 "dd7f7b06bac3603a3d7408cb": {
 "choice": "RAISE_5_PERCENT",
 "key_facts": "customer_signals_last_7_days, customers_complained_about_price, days_of_stock",
 "reason": "The product is currently low in stock and selling slowly, which indicates a potential increase in demand. Additionally, customers have recently complained about the price, suggesting a need for a pric"
+},
+"df27d67057764d649886b868": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: -3.8, margin_pct: 45.0, price_after_5pct_cut_still_above_floor: true, price_dt: 109.15, price_floor_dt: 75.0",
+"reason": "The product is currently selling slowly with low stock, indicating a need for price adjustment. Raising the price by 5% would not violate the policy as the margin is not thin and customers have not co"
 },
 "e27160dabe1594cd84d4fc9e": {
 "choice": "LOWER_5_PERCENT",
@@ -610,6 +910,11 @@
 "choice": "S1",
 "key_facts": "days_of_stock_left",
 "reason": "S1 has a shorter days_of_stock_left than the fastest offer, so it is preferred even if it costs a little more."
+},
+"e5c52987be3b07e4971848f9": {
+"choice": "ASK_EVIDENCE",
+"key_facts": "2 refunds in 30 days, another recent refund, and 7 days since order",
+"reason": "Several recent refunds and a history of abuse patterns indicate that the customer is likely trying to game the system. Asking for evidence ensures fairness and prevents potential abuse."
 },
 "e6141101aec62d912ab31902": {
 "choice": "S4",
@@ -650,6 +955,11 @@
 "choice": "RAISE_5_PERCENT",
 "reason": "The current price of $32 is above the floor price of $25, and there are no recent customer signals indicating a need for a price change."
 },
+"ebc800ba5bc472bf1d9f4a64": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, units_sold_per_day: 0.1, price_floor_dt: 3.75",
+"reason": "The product is currently low in stock and has not been sold for 7 days, indicating slow sales. The margin is already thin at 50%, and the price is above the floor price of 3.75. Therefore, lowering th"
+},
 "eec3db3b1b7af1987ab3b73e": {
 "choice": "S1",
 "key_facts": "days_of_stock_left is shorter than an offer's lead time",
@@ -673,15 +983,30 @@
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $93.36 is above the floor price of $75.00, and there is a discount request from customers in the last 7 days, indicating that the product is not selling well. A 5% price reduction"
 },
+"f22aa47697325962458a74eb": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 70.0, margin_pct: 31.6, price_after_5pct_cut_still_above_floor: true, price_dt: 14.62, price_floor_dt: 12.5,",
+"reason": "The product is currently selling slowly with a high margin, and there are no recent complaints about the price. The stock is high, and the price is above the floor, so lowering the price by 5% would b"
+},
 "f540b9e1960d272ce35f1f59": {
 "choice": "S4",
 "key_facts": "days_of_stock_left",
 "reason": "S4 has a lower unit cost and a shorter lead time, which aligns with the handbook's preference for cheaper and faster offers."
 },
+"f63a73e7e137851596a0ce11": {
+"choice": "RAISE_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 1.5, margin_pct: 44.6, price_after_5pct_cut_still_above_floor: true, price_dt: 5.42, price_floor_dt: 3.75, u",
+"reason": "The product is currently selling slowly (days_of_stock: 1.5) and has a high margin (margin_pct: 44.6). Raising the price by 5% will not affect the margin and will not cause customers to complain about"
+},
 "f88184b5151a63cd1c20c0c7": {
 "choice": "S4",
 "key_facts": "days_of_stock_left is shorter than an offer's lead time",
 "reason": "S4 offers a faster lead time, even if it costs a little more, which is preferred over a slower offer that runs out of stock sooner."
+},
+"fb5ff1ad7951aa30a658f803": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days: none, customers_complained_about_price: false, days_of_stock: 165.6, margin_pct: 50.4, price_after_5pct_cut_still_above_floor: true, price_dt: 8.07, price_floor_dt: 5.0, ",
+"reason": "The product is currently selling slowly with low stock, and the margin is already thin. There are no recent complaints about the price, so lowering the price by 5% would be appropriate to increase sal"
 },
 "fc9b2be4a2eb843f92ff1ca8": {
 "choice": "DENY",
@@ -691,8 +1016,18 @@
 "choice": "LOWER_5_PERCENT",
 "reason": "The current price of $4.64 is above the floor price of $3.75, and there are no recent customer signals indicating a need for a price change."
 },
+"fdce066815f617b4eeb5835c": {
+"choice": "S4",
+"key_facts": "days_of_stock_left is 9.8, fastest_offer leads time is 3, cheapest_offer leads time is 5",
+"reason": "The offer with the shortest lead time (S4) is preferred, as it ensures the product will be available before the stock runs out, even though it costs a little more."
+},
 "fe22249fecaabcd1584d4c00": {
 "choice": "RAISE_5_PERCENT",
 "reason": "Increase in price is necessary to cover costs and maintain profitability."
+},
+"fef2a023b63e1f86cd1edee3": {
+"choice": "LOWER_5_PERCENT",
+"key_facts": "customer_signals_last_7_days is 'none', customers_complained_about_price is false, price_after_5pct_cut_still_above_floor is true",
+"reason": "The product is currently selling slowly, indicating low demand. The price has already been reduced by 5% without falling below the floor price, so further price reduction is not advisable."
 }
 }

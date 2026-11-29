@@ -21,7 +21,7 @@ def mask(value):
     return "****" + s[-4:] if len(s) > 4 else "****"
 
 
-SENSITIVE = ("iban", "account", "to", "paid_from")
+SENSITIVE = ("iban", "account", "to", "paid_from", "address")
 
 
 def scrub(d):
@@ -263,8 +263,22 @@ class Gateway:
 
     # ------------------------------------------------------------------ model cost
     def add_model_cost(self, agent, cost):
+        """Tokens are a real cost: tracked per agent, paid from the bank by Finance every evening (G-BUDGET-01)."""
+        budget = self.p["token_budget"]["monthly"]
+        before = self.s.model_cost
         self.s.model_cost += cost
+        self.s.model_cost_unpaid += cost
         self.model_cost_by_agent[agent] = self.model_cost_by_agent.get(agent, 0) + cost
+        alert = budget * self.p["token_budget"]["alert_pct"]
+        if before < alert <= self.s.model_cost:
+            self.note("gateway", "budget_alert", rule="G-BUDGET-01",
+                      reason=f"model spend {self.s.model_cost:.2f} DT reached {self.p['token_budget']['alert_pct']:.0%} of {budget} DT")
+        if before < budget <= self.s.model_cost:
+            self.note("gateway", "budget_exhausted", rule="G-BUDGET-01",
+                      reason="monthly model budget used: agents switch to their rules for the rest of the month")
+
+    def model_budget_left(self):
+        return self.p["token_budget"]["monthly"] - self.s.model_cost
 
     def note(self, agent, action, **fields):
         """Log a decision that is not a tool call (blocked attack, handoff, hold...)."""

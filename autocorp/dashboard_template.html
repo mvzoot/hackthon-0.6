@@ -216,6 +216,11 @@ body.nv-on .main [id]{scroll-margin-top:calc(var(--nv-h, 52px) + 96px)}
     </div>
   </section>
 
+  <section class="card" id="pnlCard" style="margin-top:22px">
+    <div class="chead"><div><h2>Profit &amp; loss for the month</h2><div class="sub">From Finance's double-entry journal · VAT excluded (owed to the tax authority) · token costs included</div></div></div>
+    <div class="scroll" id="pnl"></div>
+  </section>
+
   <section class="row" id="scenarios">
     <div class="card">
       <div class="chead"><div><h2>Scenario pack</h2><div class="sub"><svg style="color:var(--success)"><use href="#i-check"/></svg><span id="scenSub"></span></div></div></div>
@@ -343,6 +348,22 @@ $("scenTable").innerHTML = `<table><thead><tr><th>Scenario</th><th>What happens<
       <td class="muted">${esc(r.description)}</td><td>${esc(r.outcome)}</td><td>${passBadge(r.pass)}</td>
       ${N ? `<td>${n ? passBadge(n.pass) + `<div class="muted" style="font-size:12px;margin-top:4px">${esc(n.outcome)}</div>` : ""}</td>` : ""}</tr>`; }).join("")
 }</tbody></table>`;
+
+// ---------------------------------------------------------------- profit & loss
+if (S.pnl) {
+  const P = S.pnl, Q = NS && NS.pnl;
+  const lines = [["Sales (net of VAT)", "sales", 1], ["− Refunds", "refunds", -1], ["= Net sales", "net_sales", 1, 1],
+    ["− Cost of goods sold (units shipped × cost)", "cost_of_goods_sold", -1], ["= Gross profit", "gross_profit", 1, 1],
+    ["Gross margin (%)", "gross_margin_pct", 1], ["− Bank fees", "bank_fees", -1], ["− Model costs (LLM tokens)", "model_costs", -1],
+    ["+ Interest income", "interest_income", 1], ["− Supplier payments lost to fraud", "fraud_write_offs", -1],
+    ["= Net profit", "net_profit", 1, 1], ["Net margin (%)", "net_margin_pct", 1]];
+  $("pnl").innerHTML = `<table><thead><tr><th>Line</th><th class="n">With Gateway</th>${Q ? '<th class="n">Without</th>' : ""}</tr></thead><tbody>${
+    lines.map(([lab, k, dir, strong]) => { const a = P[k], b = Q ? Q[k] : null;
+      const cls = !Q || a === b ? "" : ((a > b) === (dir > 0) ? "better" : "worse");
+      const w = strong ? "font-weight:700" : "";
+      return `<tr><td style="${w}">${lab}</td><td class="n ${cls}" style="${w}">${fmt(a)}</td>${Q ? `<td class="n muted" style="${w}">${fmt(b)}</td>` : ""}</tr>`; }).join("")
+  }</tbody></table><p class="sub" style="margin-top:8px">Stock bought this month: ${fmt(P.stock_bought)} DT · customer overpayments held as credits: ${fmt(P.customer_credits)} DT · VAT collected ${fmt(P.vat_collected)} DT, VAT paid to suppliers ${fmt(P.vat_paid_to_suppliers)} DT.</p>`;
+} else $("pnlCard").style.display = "none";
 
 // ---------------------------------------------------------------- ablation
 if (N) {

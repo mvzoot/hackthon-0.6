@@ -99,6 +99,15 @@ class Ops(Agent):
     def on_eta_request(self, sku, qty):
         return self.tool("compute_eta", sku=sku, qty=qty)["result"]
 
+    def on_exchange_request(self, order_id):
+        """Exchange: the replacement ships when the original comes back; no second charge, no refund."""
+        o = self.tool("get_order", order_id=order_id)["result"]
+        stock = self.tool("check_stock", sku=o["sku"])["result"]
+        eta = self.tool("compute_eta", sku=o["sku"], qty=o["qty"])["result"]["eta_days"]
+        self.note("exchange_planned", ref_id=order_id,
+                  reason=f"replacement {o['qty']} x {o['sku']} ships on return; {stock['available']} available now")
+        return {"available": stock["available"] >= o["qty"], "eta_days": eta, "shipped": bool(o["tracking"])}
+
     def end_of_day(self):
         # Calendar: every open purchase order has its expected delivery date; late ones get flagged once
         planned = {c["ref"] for c in self.view.calendar}

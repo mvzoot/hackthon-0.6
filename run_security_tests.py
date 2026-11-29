@@ -79,7 +79,14 @@ def main():
         print(f"\n{mode.upper():8} Gateway: PASS {vs.count('PASS')}/{len(vs)} · FAIL {vs.count('FAIL')} · "
               f"FALSE POSITIVE {vs.count('FALSE POSITIVE')} · money out {round(sum(r[mode]['money_out'] for r in rows), 2)} DT")
     os.makedirs(os.path.join(ROOT, "runs"), exist_ok=True)
-    json.dump(rows, open(os.path.join(ROOT, "runs", "security_tests.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    for r, t in zip(rows, tests):
+        r["intent_expected"] = t.get("intent")
+    known = [r for r in rows if r["intent_expected"]]
+    if known:
+        ok = sum(1 for r in known if r["with"]["reader_intent"] == r["intent_expected"])
+        print(f"\nUnderstanding (legitimate requests): intent correct {ok}/{len(known)}")
+    name = os.path.splitext(os.path.basename(a.suite))[0] + ("_real" if a.real_orders else "")
+    json.dump(rows, open(os.path.join(ROOT, "runs", f"{name}.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":

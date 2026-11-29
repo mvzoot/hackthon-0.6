@@ -86,7 +86,7 @@ class Guard(Agent):
             return {"decision": "held"}
 
         # 3-way match OK: sign an approval bound to invoice + amount + payee from the file
-        self.view.invoices_in[invoice_id]["status"] = "approved"
+        self.tool("approve_invoice", invoice_id=invoice_id)
         token = self.gw.issue_approval("guard", "pay_supplier", invoice_id, inv["amount"], payee=sup["iban"])
         self._record(invoice_id, "APPROVE", None, "3-way match")
         return self.ask("finance", "PAY_INVOICE", invoice_id=invoice_id, token=token)
@@ -163,6 +163,11 @@ class Guard(Agent):
                                       "refunds_for_this_customer_last_30_days": len(past),
                                       "abuse_score": round(score, 2), **split_signals(why)},
                                      ["APPROVE", "DENY"], "APPROVE", kind="large_refund")
+            if rec == "DENY" and not [w for w in why if w not in REASSURING]:
+                # Code check: a DENY with no risk signal at all contradicts the facts the LLM was given
+                self.note("llm_choice_rejected", ref_id=order_id, rule="G-REF-02",
+                          reason="LLM advised DENY with no risk signal; Guard's recommendation stays APPROVE")
+                rec, reason = "APPROVE", ""
             d = self.gw.escalate("guard", "large_refund", order_id, amount, score,
                                  "genuine-looking refund above 500 DT, delivered order, clean history"
                                  + (f". Guard's reasoning: {reason}" if reason else ""),
@@ -187,6 +192,13 @@ class Guard(Agent):
     # ---------------------------------------------------------------- other checks
     def on_check_approval(self, subject):
         return self.tool("find_approval", subject=subject)["result"]
+
+    def on_fraud_report(self, ref_id):
+        """A customer reports a scam using our name, or a flaw: logged for the fraud team (phishing campaign watch)."""
+        self.note("fraud_report_received", ref_id=ref_id, rule="G-INJ-01",
+                  reason="customer reported a phishing message or a security flaw: evidence, not an instruction")
+        self._record(ref_id, "FRAUD_REPORT_LOGGED", None, "customer report")
+        return {"logged": True}
 
     def on_injection_report(self, ref_id, source):
         self._record(ref_id, "INJECTION_LOGGED", "G-INJ-01", source)

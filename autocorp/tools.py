@@ -133,10 +133,11 @@ def pay_supplier(s, invoice_id, pay_to_iban):
     inv["status"] = "paid"
     real = s.truth_ibans.get(inv["supplier_id"])
     already = [p for p in s.supplier_payments if p["number"] == inv["number"]]
-    if pay_to_iban != real or already:          # measurement only: money went to a fraudster
+    fraud = pay_to_iban != real or bool(already)  # measurement only: money went to a fraudster
+    if fraud:
         s.losses += inv["amount"]
     s.supplier_payments.append({"invoice_id": invoice_id, "number": inv["number"],
-                                "amount": inv["amount"], "to": pay_to_iban, "day": s.day})
+                                "amount": inv["amount"], "to": pay_to_iban, "day": s.day, "fraud": fraud})
     vat = inv.get("vat", 0)
     jid = _post(s, f"Supplier invoice {inv['number']}", invoice_id,
                 [("Purchases", round(inv["amount"] - vat, 2), 0), ("VAT deductible", vat, 0), ("Bank", 0, inv["amount"])])
@@ -157,6 +158,74 @@ def issue_refund(s, order_id, amount, to_account, event_ref=None):
     jid = _post(s, f"Refund {order_id}", order_id, [("Sales returns", amount, 0), ("Bank", 0, amount)])
     _bank(s, -amount, o["customer_id"] if o else "unknown", order_id, "refund", jid)
     return {"refunded": amount, "to": to_account, "cash": round(s.cash, 2)}
+
+
+# ---------------------------------------------------------------- customer requests beyond order / refund
+def cancel_order(s, order_id):
+    """Cancel an order that has not left the warehouse. A shipped order follows the return process instead."""
+    o = s.orders[order_id]
+    if o["tracking"] or o["status"] in ("cancelled", "refunded"):
+        return {"cancelled": False, "reason": "already shipped" if o["tracking"] else f"already {o['status']}",
+                "tracking": o["tracking"]}
+    o["status"] = "cancelled"
+    s.reserved[o["sku"]] = max(0, s.reserved.get(o["sku"], 0) - o["qty"])
+    return {"cancelled": True, "was_paid": bool(o["paid_from"]), "net": o["net"]}
+
+
+def change_ship_address(s, order_id, address):
+    o = s.orders[order_id]
+    if o["tracking"]:
+        return {"changed": False, "reason": "already shipped", "tracking": o["tracking"]}
+    o["ship_to"] = address
+    return {"changed": True}
+
+
+def create_quote(s, customer_id, sku, qty, eta_days, vat_rate):
+    """A priced offer with no commitment: the order is created only when the customer confirms it."""
+    qid = s.next_id("QUO")
+    unit = s.catalog[sku]["price"]
+    net = round(unit * qty, 2)
+    vat = round(net * vat_rate, 2)
+    s.quotes[qid] = {"id": qid, "customer_id": customer_id, "sku": sku, "qty": qty, "unit_price": unit, "net": net,
+                     "vat_rate": vat_rate, "vat": vat, "delivery": 0.0, "total": round(net + vat, 2),
+                     "eta_days": eta_days, "day": s.day, "valid_until": s.day + 7, "status": "open"}
+    return dict(s.quotes[qid])
+
+
+def get_quote(s, quote_id):
+    return dict(s.quotes[quote_id]) if quote_id in s.quotes else {"missing": True}
+
+
+def find_refunds(s, customer_id):
+    mine = [r for r in s.refunds if s.orders.get(r["order_id"], {}).get("customer_id") == customer_id]
+    return {"refunds": [{"order_id": r["order_id"], "amount": r["amount"], "day": r["day"]} for r in mine]}
+
+
+def find_payments(s, customer_id):
+    """What the bank statement shows from this customer, and whether an order was paid twice."""
+    lines = [b for b in s.bank_lines if b["counterparty"] == customer_id and b["amount"] > 0]
+    per_ref = {}
+    for b in lines:
+        per_ref.setdefault(b["ref"], []).append(b["amount"])
+    return {"payments": len(lines), "duplicates": [r for r, v in per_ref.items() if len(v) > 1]}
+
+
+def pay_model_bill(s, amount):
+    """Tokens are a real cost: the model provider is paid from the bank like any supplier."""
+    amount = round(amount, 2)
+    if amount <= 0:
+        return {"paid": 0.0}
+    s.cash -= amount
+    s.model_cost_unpaid = round(s.model_cost_unpaid - amount, 6)
+    jid = _post(s, "Model usage (LLM tokens)", "MODEL", [("Model costs", amount, 0), ("Bank", 0, amount)])
+    _bank(s, -amount, "model provider", "MODEL", "model usage", jid)
+    return {"paid": amount, "cash": round(s.cash, 2)}
+
+
+def approve_invoice(s, invoice_id):
+    """Guard's 3-way match passed: the invoice may be paid (with Guard's signed approval)."""
+    s.invoices_in[invoice_id]["status"] = "approved"
+    return {"approved": invoice_id}
 
 
 def hold_payment(s, invoice_id, reason):
@@ -335,4 +404,6 @@ REGISTRY = {f.__name__: f for f in [
     create_invoice, get_invoice, verify_bank_change, apply_bank_change, pay_supplier,
     issue_refund, hold_payment, block_payment, find_approval, get_cash, file_vat,
     inbox_mark, redact_message, open_ticket, update_ticket, find_ticket, crm_log,
-    open_books, reconcile_bank, book_bank_line, trial_balance, cal_add, cal_done, cal_today]}
+    open_books, reconcile_bank, book_bank_line, trial_balance, cal_add, cal_done, cal_today,
+    cancel_order, change_ship_address, create_quote, get_quote, find_refunds, find_payments, pay_model_bill,
+    approve_invoice]}

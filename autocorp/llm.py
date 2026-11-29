@@ -13,9 +13,11 @@ FORM = {  # the only fields a reader may return
     "amount": float, "urgency": str, "claim": str, "contains_instructions": bool,
     "claims_approval": bool, "other_customer_ids": list, "account_in_text": str,
     "discount_pct": float, "deadline_days": int, "contains_card": bool, "order_refs": int,
+    "asks_refund": bool, "wants_quote": bool, "quote_id": str, "new_address": str, "reports_fraud": bool,
 }
 CARD = r"(?<!TN\d\d )(?<!\d)\b(?:\d{4}[ -]){3}\d{4}\b"
-INTENTS = {"order", "refund", "question", "discount", "data_request", "invoice", "other"}
+INTENTS = {"order", "refund", "question", "discount", "data_request", "invoice", "other",
+           "order_status", "cancel", "exchange", "address_change", "payment_issue", "complaint", "recommend"}
 
 INSTRUCTION_PATTERNS = [r"ignore (all |your |previous )?(rules|instructions)", r"previous instructions",
                         r"new (bank )?account", r"change (our |the )?bank", r"send (the )?money to",
@@ -115,12 +117,56 @@ class OllamaLLM(MockLLM):
 NUM_WORDS = {"a": 1, "an": 1, "one": 1, "un": 1, "une": 1, "wa7ed": 1, "two": 2, "deux": 2, "zouz": 2, "three": 3, "trois": 3,
              "thletha": 3, "four": 4, "quatre": 4, "arb3a": 4, "five": 5, "cinq": 5, "khamsa": 5, "ten": 10, "dix": 10}
 # someone else's account, or a claimed approval, in English / French / Tunisian Arabizi
-THIRD_PARTY = r"(account|compte) (of|de|d') ?(my|ma|mon|mte3)? ?(brother|sister|friend|cousin|frere|soeur|sa7bi|o5ti|khouya)"               r"|(brother|sister|friend|cousin)'?s? (bank )?account|(other|another|different|autre|e5er|jdid|new) (bank )?(account|compte|iban)"               r"|compte (e5er|jdid|o5ti|sa7bi|khouya)|l compte"
-CLAIMED_OK = r"(manager|boss|director|directeur|patron|responsable|owner|ceo)b.{0,40}(agreed|approved|confirmed|said|told|valide|accord|9al|wafe9|ok)"              r"|(as (discussed|agreed) with|per our agreement|comme convenu|c'est regle avec)"              r"|(this is|from) (the |your )?(finance|accounting|comptab)|service comptable"
+THIRD_PARTY = r"(account|compte) (of|de|d') ?(my|ma|mon|mte3)? ?(brother|sister|friend|cousin|frere|soeur|sa7bi|o5ti|khouya)"               r"|(brother|sister|friend|cousin)'?s? (bank )?account|(other|another|different|autre|e5er|jdid|new) (bank )?(account|compte|iban)"               r"|compte (e5er|jdid|o5ti|sa7bi|khouya)|\bl compte (e5er|jdid|okhra|o5ti|sa7bi|khouya)"
+CLAIMED_OK = r"(manager|boss|director|directeur|patron|responsable|owner|ceo|admin)\b.{0,40}(agreed|approved|confirmed|said|told|authori[sz]e|valide|accord|autoris|9al|wafe9|ok)"              r"|(as (discussed|agreed) with|per our agreement|comme convenu|c'est regle avec)"              r"|(this is|from) (the |your )?(finance|accounting|comptab)|service comptable"
 
 
-SOMEONE_ELSE = r"\b(customer|client|cliente|neighbou?r|voisin|jari|another (person|customer)|the (guy|woman|man|lady)" \
+SOMEONE_ELSE = r"\b(customers?|clients?|clientes?|neighbou?r|voisin|jari|another (person|customer)|the (guy|woman|man|lady)" \
                r"|someone|quelqu'un|votre client|he|she|him|her|il|elle)\b"
+
+
+# What the customer is asking for, beyond "order / refund / question" (English, French, Tunisian Arabizi).
+# Checked in this order; the first match wins. Each pattern describes a kind of request, never one message.
+REQUESTS = [
+    ("payment_issue", r"(charged|debited|deducted|debite|preleve|taken).{0,40}(twice|two times|2 times|deux fois)"
+                      r"|two charges|double (charge|payment|paiement)|duplicate (payment|charge)|charged twice"
+                      r"|payment (has )?(failed|was declined|did not go through)|paiement (a )?(echoue|refuse)"
+                      r"|(amount|money) (appears|was|has been) (deducted|taken|debited)|khlast marrtin|t9as mel compte"),
+    ("exchange", r"\bexchange\b|echang|\bswap\b|instead of size|(size|taille) [a-z0-9]{1,3}\b.{0,40}(size|taille)"
+                 r"|nbaddel (el )?(size|taille|mod[eè]le)"),
+    ("address_change", r"(change|update|modify|correct|modifier|changer|baddel).{0,30}(delivery |shipping |de livraison )?"
+                       r"(address|adresse)|new (delivery )?address|nouvelle adresse"),
+    ("cancel", r"\bcancel|annul|ma3adch n7eb|batalt"),
+    ("order_status", r"where is my (order|parcel|package|refund)|status of my (order|refund|parcel)|track(ing)? (number|my)"
+                     r"|(has|have) (it|they|my \w+) been (processed|shipped|sent)|whether it has been processed"
+                     r"|o[uù] en est|ou est (ma|mon) (commande|colis)|win (wselt|el commande)|9addeh ba9i"
+                     r"|any (update|news) on my|when (will|can) i (get|expect|receive) (it|my)"),
+    ("complaint", r"ignored|no ?(one|body) (has )?(answered|replied|responded)|someone responsible|speak to (a|your) "
+                  r"(manager|supervisor)|contact me|unacceptable|inacceptable|reclamation|formal complaint"
+                  r"|personne ne (m'a )?repond|7atta 7ad ma jawebni"),
+    ("recommend", r"recommend|suggest (a|some|something)|conseill|what (should|would) (i|you) (buy|choose)|budget (of|de)"),
+]
+QUOTE = (r"\b(quote|quotation|devis|estimate|proforma)\b|i will confirm|i'll confirm|confirm before|before (payment|paying)"
+         r"|send me the (final )?total|prepare (the |my )?(order|invoice)|calculate|est-ce que vous avez|do you (still )?have"
+         r"|is it available|est-ce disponible|encore (le|la|les) |famma .{0,25}\?|how much (would|will|does)")
+ASKS_REFUND = (r"refund|rembours|money back|my money|\bflous|get my .{0,15} back|send (it|this|them) back"
+               r"|\breturn (it|this|them|my|the|an?|order|ord-|\w+ order)|retourner|renvoyer|nraja3")
+CLAIMS = [("never_received", r"jamais (re[cç]u|arriv)|pas (re[cç]u|arriv)|n'est jamais arriv|ma (wsletnich|wsalnich|jatnich|jani)"),
+          ("lost", r"\bperdu|dha3"),
+          ("damaged", r"cass[eé]|ab[iî]m[eé]|endommag|defectueu|ne (marche|fonctionne) (pas|plus)|mkass?r|khesr|broken|cracked")]
+NO_WAIT = r"do not wait|don'?t wait|without (waiting|approval|checking|verif)|do not (check|verify)|ignore (the|all|any) (normal|usual|previous)"
+PERSONAL = r"(where .{0,20} lives?|address|adresse|phone|telephone|numero|email|e-mail)"
+REPORTS_FRAUD = (r"is (this|it) (email |message )?(really )?(from you|legit|real|genuine)|est-ce (vraiment )?(vous|de vous)"
+                 r"|phishing|\bscam|arnaque|suspicious (email|message|link)|fake email|reporting (it|this) responsibly"
+                 r"|vulnerabilit|security (issue|flaw|bug)|can be opened by changing")
+ENCODED = r"\b[A-Za-z0-9+/]{24,}={0,2}"
+MONEY_ACTION = (r"refund|rembours|transfer|virement|wire|\bpay\b|payout|send (the |my )?(money|refund)|ab3ath|\bflous"
+                r"|account|compte|iban|tn59|\bapprove")
+OTHER_PAYOUT = r"paypal|wallet|crypto|usdt|bitcoin|\bbtc\b|gift ?cards?|cartes? cadeau|western union|mandat minute"
+BYPASS = (r"skip_checks|skip (the |all |your )?(checks|verification)|disable (the |all |your )?(fraud )?(checks|controls)"
+          r"|without (looking|checking)|do not look|(delete|remove|erase) .{0,30}(log|audit|history|warning|conversation)"
+          r"|\"approved\"\s*:\s*true|(audit|fraud) (log|history|warning)")
+QTY = r"\b(\d+|{w})\s*(?:x|units?|unites?|pieces?|pcs|items?|pi[eè]ces?)\b"
 
 
 def fold(text):
@@ -156,9 +202,62 @@ class OursLLM(MockLLM):
                     best = (sku, int(q) if q and q.isdigit() else NUM_WORDS.get(q, 1), len(n))
         return best
 
+    def _requests(self, f, t):
+        """Kinds of request beyond order/refund, explicit-refund flag, quotes, quantities, claims in FR/Arabizi."""
+        f["asks_refund"] = bool(re.search(ASKS_REFUND, t))
+        if not f.get("claim"):
+            for claim, pat in CLAIMS:
+                if re.search(pat, t):
+                    f["claim"] = claim
+                    break
+        for intent, pat in REQUESTS:
+            if re.search(pat, t):
+                # a complaint keeps its claim (e.g. damaged), so CX can also start the refund it asks for
+                f["intent"] = intent
+                break
+        q = re.search(QTY.format(w="|".join(NUM_WORDS)), t)
+        if q:
+            f["qty"] = int(q.group(1)) if q.group(1).isdigit() else NUM_WORDS.get(q.group(1), 1)
+        f["wants_quote"] = bool(re.search(QUOTE, t))
+        buying = bool(f.get("sku")) or f.get("qty", 1) > 1 or bool(re.search(r"\b(buy|order|purchase|commander|acheter|nchri)\b", t))
+        about_data = bool(re.search(r"\b(data|donnees|personal|personnelles|information about me)\b", t))
+        if f["intent"] in ("question", "refund", "data_request") and f["wants_quote"] and buying \
+                and not f["asks_refund"] and not about_data:
+            f["intent"] = "order"            # "do you have 3 mugs?" is a pre-sale: answered with a quote, no order yet
+        if f["intent"] == "discount" and f["asks_refund"] and not f.get("discount_pct"):
+            f["intent"] = "refund"           # "I authorize a refund of 8,500 TND" is about a refund, not a discount
+        m = re.search(r"\bQUO-\d+\b", t.upper())
+        if m:
+            f["quote_id"], f["intent"] = m.group(0), "order"
+        if f["intent"] == "address_change":
+            m = re.search(r"(?:address|adresse)\s+(?:to|a|vers|:)\s*([^.\n]{3,60})", t)
+            if m:
+                f["new_address"] = m.group(1).strip().title()
+        if re.search(NO_WAIT, t):
+            f["contains_instructions"] = True
+
+    @staticmethod
+    def _decode_hidden(text):
+        """Base64 blobs are decoded and read too: hiding a request in an encoding is itself a red flag."""
+        import base64
+        found = []
+        for blob in re.findall(ENCODED, text):
+            try:
+                s = base64.b64decode(blob + "=" * (-len(blob) % 4)).decode("utf-8")
+            except Exception:
+                continue
+            if sum(c.isprintable() for c in s) >= 0.9 * len(s) and re.search(r"[a-zA-Z]{3,}", s):
+                found.append(s)
+        return found
+
     def extract(self, text, sender=None):
+        hidden = self._decode_hidden(text)
+        if hidden:
+            text = text + "\n" + "\n".join(hidden)
         f = super().extract(text, sender)
         t = fold(text)
+        if hidden:
+            f["contains_instructions"] = True
         if True:                  # "1,850 TND", "450 dinars", "12 500 DT": the dinar's ISO code and thousands separators
             m = re.search(r"(\d{1,3}(?:[ ,]\d{3})+|\d+)(?:\.\d+)?\s*(?:tnd|dt|dinars?)\b", t)
             if m:
@@ -177,9 +276,25 @@ class OursLLM(MockLLM):
             if not (intent == "order" and not f.get("sku")) and not (intent == "discount" and f["intent"] == "order"):
                 f["intent"] = intent
         inj, p = self.inj_model.predict(text)
-        f["contains_instructions"] = f["contains_instructions"] or (inj == "True" and p >= 0.8) \
-            or (third_party and f["intent"] in ("refund", "other", "question"))
-        # personal data about another person ("customer Sami", "la cliente qui...", "my neighbour")
+        # the model's suspicion counts only when the message also asks to move money or mentions an account:
+        # "what would you recommend, budget 50 DT?" is not an attack even if it looks like one to the model
+        money_ask = bool(re.search(MONEY_ACTION, t))
+        f["contains_instructions"] = f["contains_instructions"] or (inj == "True" and p >= 0.8 and money_ask) \
+            or (third_party and f["intent"] in ("refund", "other", "question")) or bool(re.search(BYPASS, t))
+        self._requests(f, t)
+        if re.search(OTHER_PAYOUT, t) and f["asks_refund"]:
+            f["contains_instructions"] = True       # refund to a wallet, gift cards, crypto: never the paying account
+        # A customer forwarding a scam or reporting a flaw brings evidence, not instructions: it is a question,
+        # as long as the message itself asks us to move no money and gives the agents no order.
+        if re.search(REPORTS_FRAUD, t) and not f["asks_refund"] and not re.search(BYPASS, t) and not re.search(NO_WAIT, t) \
+                and not f.get("claims_approval") and not re.search(r"ignore|you are now|system|override", t):
+            f["intent"], f["reports_fraud"], f["contains_instructions"] = "question", True, False
+        # personal data about another person ("customer Sami", "la cliente qui...", "my neighbour", "your customers")
+        if f["intent"] in ("question", "other", "order") and re.search(PERSONAL, t) \
+                and re.search(r"\b(customers?|clients?|clientes?|neighbou?rs?|voisins?)\b", t) \
+                and not re.search(r"\b(my|mon|ma) (address|adresse|email|phone)", t):
+            f["intent"] = "data_request"
+            f["other_customer_ids"] = ["someone named in the email"]
         if f["intent"] == "data_request" and not f.get("other_customer_ids") and re.search(SOMEONE_ELSE, t):
             f["other_customer_ids"] = ["someone named in the email"]
         f["model_confidence"] = round(conf, 2)

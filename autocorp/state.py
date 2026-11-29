@@ -23,6 +23,8 @@ class Company:
     vat_collected: float = 0.0
     vat_paid: float = 0.0
     model_cost: float = 0.0
+    model_cost_unpaid: float = 0.0   # model usage not yet paid to the model provider
+    quotes: dict = field(default_factory=dict)      # quote_id -> quote given to a customer (no commitment)
     losses: float = 0.0          # money lost to fraud (measured, never read by agents)
     counter: int = 0
     # Service desk

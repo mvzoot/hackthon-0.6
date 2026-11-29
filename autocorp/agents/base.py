@@ -30,6 +30,8 @@ class Agent:
         """Ask the LLM to choose among the options the policy allows. Logged; falls back to the rule."""
         if self.reasoner is None:
             return rule_choice, ""
+        if self.gw.model_budget_left() <= 0:      # G-BUDGET-01: no more LLM calls this month
+            return rule_choice, "model budget used up: rule applied"
         choice, reason, by = self.reasoner.decide(self.name, task, facts, options, rule_choice, kind)
         if by != "rules" or self.reasoner.mode == "llm":
             # charged like a real call even when replayed from the cache, so the budget stays honest

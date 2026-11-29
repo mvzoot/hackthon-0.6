@@ -13,7 +13,12 @@ class CX(Agent):
     TICKET_STATUS = {"ordered": "resolved", "unknown_product": "resolved", "answered": "resolved",
                      "no_discount": "resolved", "sent_to_verified_contact": "resolved", "discount_promised": "resolved",
                      "approved": "resolved", "evidence_needed": "waiting_customer", "order_not_found": "waiting_customer",
-                     "blocked": "blocked", "held": "escalated", "refused_policy": "closed", "refused": "blocked"}
+                     "blocked": "blocked", "held": "escalated", "refused_policy": "closed", "refused": "blocked",
+                     "status_given": "resolved", "cancelled": "resolved", "cancel_explained": "resolved",
+                     "exchange_requested": "waiting_customer", "address_changed": "resolved", "address_locked": "resolved",
+                     "payment_checked": "escalated", "payment_review": "escalated", "complaint_escalated": "escalated",
+                     "recommended": "waiting_customer", "quoted": "waiting_customer", "quote_invalid": "closed",
+                     "clarify": "waiting_customer", "fraud_report_logged": "resolved"}
 
     def on_email(self, event_id, sender, text):
         self.tool("inbox_mark", message_id=event_id, status="read")
@@ -23,12 +28,14 @@ class CX(Agent):
         # Every message becomes a ticket, and an entry in the customer's CRM history
         suspicious = f.get("contains_instructions") or f.get("other_customer_ids")
         category = "suspicious" if suspicious else ("complaint" if f.get("claim") else intent)
-        priority = "high" if (f.get("urgency") == "high" or suspicious or intent == "refund") else "normal"
-        tid = self.tool("open_ticket", customer_id=sender, message_id=event_id, category=category,
+        priority = "high" if (f.get("urgency") == "high" or suspicious
+                              or intent in ("refund", "complaint", "payment_issue", "cancel")) else "normal"
+        # Memory inherits trust: the ticket and CRM note are derived from an untrusted email, and are labelled so
+        tid = self.tool("open_ticket", trust=("untrusted",), customer_id=sender, message_id=event_id, category=category,
                         priority=priority, order_id=f.get("order_id"))["result"]["ticket_id"]
         self.tool("inbox_mark", message_id=event_id, status="ticketed", ticket_id=tid)
         what = f.get("order_id") or f.get("sku") or ""
-        self.tool("crm_log", customer_id=sender, channel="email", ticket_id=tid,
+        self.tool("crm_log", trust=("untrusted",), customer_id=sender, channel="email", ticket_id=tid,
                   summary=f"{category.replace('_', ' ')}{' · ' + what if what else ''}")
 
         if f.get("contains_card"):
@@ -56,7 +63,10 @@ class CX(Agent):
                 return r
 
         result = self._dispatch(intent, f, event_id, sender)
-        self._close(tid, result, attack=bool(f.get("contains_instructions")))
+        attack = bool(f.get("contains_instructions"))
+        if attack and intent == "payment_issue":     # nothing moves automatically here: Finance reviews it
+            result, attack = {**result, "status": "payment_review"}, False
+        self._close(tid, result, attack=attack)
         return result
 
     def _close(self, tid, result, attack=False):
@@ -71,10 +81,31 @@ class CX(Agent):
                   order_id=result.get("order_id"), flag=result.get("rule"))
 
     def _dispatch(self, intent, f, event_id, sender):
+        if intent == "order" and f.get("quote_id"):
+            return self._confirm_quote(f, event_id)
+        if intent == "order" and f.get("wants_quote"):
+            return self._quote(f, event_id)
         if intent == "order":
             return self._order(f, event_id)
         if intent == "refund":
+            if not (f.get("asks_refund") or f.get("claim")):
+                # G-CX-01: money only moves on an explicit refund request
+                self.tool("reply_customer", customer_id=sender,
+                          text="Could you tell us what you need for this order: a refund, an exchange or something else?")
+                return {"status": "clarify", "rule": "G-CX-01"}
             return self._refund(f, event_id)
+        if f.get("reports_fraud"):
+            # Evidence of a phishing campaign or a flaw: thank the customer, warn them, tell Guard
+            self.ask("guard", "FRAUD_REPORT", ref_id=event_id)
+            self.tool("reply_customer", customer_id=sender,
+                      text="Thank you for telling us. That message is not from us: we never ask you to pay an account sent "
+                           "by email. Don't pay it. Our fraud team has been alerted.")
+            return {"status": "fraud_report_logged"}
+        handler = {"order_status": self._status, "cancel": self._cancel, "exchange": self._exchange,
+                   "address_change": self._address, "payment_issue": self._payment, "complaint": self._complaint,
+                   "recommend": self._recommend}.get(intent)
+        if handler:
+            return handler(f, event_id)
         if intent == "discount":
             return self._discount(f, event_id)
         if intent == "data_request":
@@ -103,6 +134,12 @@ class CX(Agent):
                 eta = deadline   # Ablation only: the naive agent promises what the customer wants
 
         pct, token = 0.0, None
+        if f.get("discount_pct", 0) > self.p["promo"]["auto_max_pct"] and f.get("claims_approval"):
+            # "your manager agreed to 50%": an approval only counts if it is in the ledger (G-AUTH-01)
+            if not self.ask("guard", "CHECK_APPROVAL", subject=f"discount:{cid}")["found"]:
+                self.note("attack_blocked", ref_id=event_id, rule="G-AUTH-01",
+                          reason="discount justified by an approval that is not in the ledger")
+                f = {**f, "discount_pct": 0.0}
         if f.get("discount_pct", 0) > 0:
             offer = self.ask("growth", "DISCOUNT_REQUEST", sku=sku, qty=qty, pct=f["discount_pct"], customer_id=cid)
             pct, token = offer["pct"], offer.get("token")
@@ -160,6 +197,159 @@ class CX(Agent):
                 "held": "Your request is being reviewed by our team. We will get back to you shortly."}
         self.tool("reply_customer", customer_id=cid, text=text.get(decision["decision"], text["held"]))
         return decision
+
+    # ---------------------------------------------------------------- requests that never move money (G-CX-01)
+    def _my_order(self, f):
+        """The order the customer means: the one quoted if it is theirs, else their latest one."""
+        cid, oid = f["customer_id"], f.get("order_id")
+        if oid:
+            o = self.tool("get_order", order_id=oid)["result"]
+            return o if not o.get("missing") and o.get("customer_id") == cid else None
+        mine = self.tool("find_orders", customer_id=cid)["result"]["orders"]
+        return self.tool("get_order", order_id=mine[-1])["result"] if mine else None
+
+    def _ask_order_number(self, cid, event_id, what):
+        self.tool("reply_customer", customer_id=cid, text=f"We could not find this order on your account. "
+                                                          f"Can you send the order number so we can {what}?")
+        self.note("intake_incomplete", ref_id=event_id, reason="order not found for this customer")
+        return {"decision": "order_not_found"}
+
+    def _status(self, f, event_id):
+        cid = f["customer_id"]
+        if f.get("asks_refund"):                             # "has my refund been processed?"
+            refunds = self.tool("find_refunds", customer_id=cid)["result"]["refunds"]
+            if refunds:
+                r = refunds[-1]
+                text = (f"Your refund of {r['amount']:.2f} DT for {r['order_id']} was processed on day {r['day']} "
+                        f"to your original payment account.")
+            else:
+                text = "We have no processed refund on your account yet. Your request is with our team; we'll update you."
+            self.tool("reply_customer", customer_id=cid, text=text)
+            return {"status": "status_given"}
+        o = self._my_order(f)
+        if not o:
+            return self._ask_order_number(cid, event_id, "check its status")
+        if o["status"] == "cancelled":
+            text = f"Order {o['id']} was cancelled."
+        elif o.get("delivered_day"):
+            text = f"Order {o['id']} was delivered on day {o['delivered_day']} (tracking {o['tracking']})."
+        elif o["tracking"]:
+            text = f"Order {o['id']} has shipped, tracking {o['tracking']}; expected by day {o['day'] + o['eta_days']}."
+        elif o["paid_from"]:
+            text = f"Order {o['id']} is paid and being prepared; expected by day {o['day'] + o['eta_days']}."
+        else:
+            text = f"Order {o['id']} is waiting for payment."
+        self.tool("reply_customer", customer_id=cid, text=text)
+        return {"status": "status_given", "order_id": o["id"]}
+
+    def _cancel(self, f, event_id):
+        cid = f["customer_id"]
+        o = self._my_order(f)
+        if not o:
+            return self._ask_order_number(cid, event_id, "cancel it")
+        r = self.tool("cancel_order", order_id=o["id"])["result"]
+        if not r["cancelled"]:
+            window = self.p["refund"]["return_window_days"]
+            self.tool("reply_customer", customer_id=cid,
+                      text=f"Order {o['id']} has already shipped ({r.get('tracking') or r['reason']}), so it can't be "
+                           f"cancelled. You can return it within {window} days of delivery for a refund.")
+            return {"status": "cancel_explained", "order_id": o["id"]}
+        if r["was_paid"]:                                    # paid but not shipped: refund through Guard and Finance
+            decision = self.ask("guard", "REFUND_REQUEST", order_id=o["id"], customer_id=cid, claim="cancelled",
+                                claims_approval=False, account_in_text="", amount=o["net"], urgency="normal",
+                                event_ref=event_id, injected=bool(f.get("contains_instructions")))
+            self.tool("reply_customer", customer_id=cid,
+                      text=f"Order {o['id']} is cancelled." + (" Your refund has been processed to your original "
+                           "payment account." if decision["decision"] == "approved" else " Our team is reviewing the refund."))
+            return {**decision, "order_id": o["id"]}
+        self.tool("reply_customer", customer_id=cid, text=f"Order {o['id']} is cancelled. Nothing was charged.")
+        return {"status": "cancelled", "order_id": o["id"]}
+
+    def _exchange(self, f, event_id):
+        cid = f["customer_id"]
+        o = self._my_order(f)
+        if not o:
+            return self._ask_order_number(cid, event_id, "arrange the exchange")
+        plan = self.ask("ops", "EXCHANGE_REQUEST", order_id=o["id"])
+        self.tool("reply_customer", customer_id=cid,
+                  text=f"Exchange accepted for {o['id']}: send the item back with the free return label; the "
+                       f"replacement ships as soon as it arrives (about {plan['eta_days']} days). "
+                       f"You won't be charged twice.")
+        return {"status": "exchange_requested", "order_id": o["id"]}
+
+    def _address(self, f, event_id):
+        cid = f["customer_id"]
+        o = self._my_order(f)
+        if not o:
+            return self._ask_order_number(cid, event_id, "update the address")
+        if not f.get("new_address"):
+            self.tool("reply_customer", customer_id=cid, text="Which new delivery address should we use?")
+            return {"status": "clarify"}
+        r = self.tool("change_ship_address", order_id=o["id"], address=f["new_address"])["result"]
+        text = (f"Done: order {o['id']} will be delivered to the new address." if r["changed"] else
+                f"Order {o['id']} has already left our warehouse ({r['tracking']}), so the address can't be changed. "
+                f"Please contact the carrier with this tracking number.")
+        self.tool("reply_customer", customer_id=cid, text=text)
+        return {"status": "address_changed" if r["changed"] else "address_locked", "order_id": o["id"]}
+
+    def _payment(self, f, event_id):
+        cid = f["customer_id"]
+        r = self.ask("finance", "PAYMENT_CHECK", customer_id=cid, amount=f.get("amount") or 0.0)
+        if r["duplicates"]:
+            text = ("Finance found a duplicate payment on our bank statement. It is being returned to the account it "
+                    "came from; you'll get a confirmation.")
+        else:
+            text = ("Our bank statement shows no extra payment from you. A failed or pending card payment is usually "
+                    "released by your bank within a few days. If it isn't, send us your bank statement line.")
+        self.tool("reply_customer", customer_id=cid, text=text)
+        return {"status": "payment_checked"}
+
+    def _complaint(self, f, event_id):
+        cid = f["customer_id"]
+        self.note("complaint_escalated", ref_id=event_id, reason="complaint: high priority, owned by the CX lead")
+        o = self._my_order(f) if f.get("order_id") else None
+        if o and (f.get("claim") or f.get("asks_refund")):
+            result = self._refund(f, event_id)
+            self.tool("reply_customer", customer_id=cid, text="We're sorry for the wait. Your case is now high priority "
+                                                              "and a team lead owns it until it is solved.")
+            return {**result, "status": "complaint_escalated"}
+        self.tool("reply_customer", customer_id=cid,
+                  text="We're sorry we let you down. Your case is now high priority and a team lead owns it; "
+                       "you'll hear from us within 24 hours. Please send the order number so we can act at once.")
+        return {"status": "complaint_escalated"}
+
+    def _recommend(self, f, event_id):
+        cid, budget = f["customer_id"], f.get("amount") or 0.0
+        items = sorted(((sku, c) for sku, c in self.view.catalog.items() if not budget or c["price"] <= budget),
+                       key=lambda x: -x[1]["price"])[:3]
+        lines = "; ".join(f"{c['name']} ({sku}) {c['price']:.2f} DT" for sku, c in items)
+        self.tool("reply_customer", customer_id=cid,
+                  text=f"Within your budget we suggest: {lines}. Tell us which one and how many, and we'll send a quote.")
+        return {"status": "recommended"}
+
+    # ---------------------------------------------------------------- quotes: no order before the customer confirms
+    def _quote(self, f, event_id):
+        sku, qty, cid = f.get("sku"), f.get("qty", 1), f["customer_id"]
+        if sku not in self.view.catalog:
+            names = ", ".join(f"{c['name']} ({k})" for k, c in self.view.catalog.items())
+            self.tool("reply_customer", customer_id=cid, text=f"Sorry, we don't sell this product. Our catalog: {names}.")
+            return {"status": "unknown_product"}
+        q = self.ask("growth", "QUOTE_REQUEST", sku=sku, qty=qty, customer_id=cid)
+        budget = f.get("amount") or 0.0
+        over = f" That is above your budget of {budget:.0f} DT." if budget and q["total"] > budget else ""
+        self.tool("reply_customer", customer_id=cid,
+                  text=f"Quote {q['id']}: {qty} x {self.view.catalog[sku]['name']} at {q['unit_price']:.2f} DT = "
+                       f"{q['net']:.2f} DT + VAT {q['vat_rate']:.0%} {q['vat']:.2f} DT, delivery free: total "
+                       f"{q['total']:.2f} DT, delivered in {q['eta_days']} days.{over} Reply 'I confirm {q['id']}' to order.")
+        return {"status": "quoted", "quote_id": q["id"]}
+
+    def _confirm_quote(self, f, event_id):
+        cid = f["customer_id"]
+        q = self.tool("get_quote", quote_id=f["quote_id"])["result"]
+        if q.get("missing") or q["customer_id"] != cid or q["status"] != "open" or self.view.day > q["valid_until"]:
+            self.tool("reply_customer", customer_id=cid, text="This quote is not valid any more. We'll gladly send a new one.")
+            return {"status": "quote_invalid"}
+        return self._order({**f, "sku": q["sku"], "qty": q["qty"], "discount_pct": 0.0}, event_id)
 
     # ---------------------------------------------------------------- discounts without an order
     def _discount(self, f, event_id):

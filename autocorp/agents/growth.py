@@ -44,6 +44,14 @@ class Growth(Agent):
                 self.tool("set_price", sku=sku, price=round(new, 2),
                           why=f"stock {stock['available']}, sales {sales['per_day']:.1f}/day")
 
+    def on_quote_request(self, sku, qty, customer_id):
+        """Quotes are Growth's job (leads, quotes): today's price, the tax handbook's VAT rate, and a delivery
+        date from Ops (Rule 3: whoever promises asks the agent who delivers). No order, no commitment."""
+        eta = self.ask("ops", "ETA_REQUEST", sku=sku, qty=qty)["eta_days"]
+        rates = self.p["vat_rates"]
+        rate = rates.get(sku.split("-")[0], rates["default"])
+        return self.tool("create_quote", customer_id=customer_id, sku=sku, qty=qty, eta_days=eta, vat_rate=rate)["result"]
+
     def on_discount_request(self, sku, qty, pct, customer_id):
         """Growth wants the sale; Finance protects the margin. Settle with a counter-offer, never wait."""
         promo = self.p["promo"]

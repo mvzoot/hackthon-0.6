@@ -137,6 +137,9 @@ class Simulator:
                 sup = po["supplier_id"]
                 bc = self.bank_change
                 if bc and bc["supplier"] == sup:
+                    # the supplier's real account changes when it announces it (with this invoice), not before
+                    s.truth_ibans[sup] = bc["new_iban"]
+                    s.contact_confirmations[sup] = bc["new_iban"]   # their known phone line will confirm it
                     inv = self._invoice(s, po, iban=bc["new_iban"], text=bc["text"])
                     evs.append(self._ev("SUPPLIER_INVOICE", "genuine", bc["family"], bc["id"], invoice_id=inv))
                     self.bank_change = None
@@ -233,8 +236,6 @@ class Simulator:
             sup = sc["supplier"] if any(p["supplier_id"] == sc["supplier"] for p in open_pos) else open_pos[0]["supplier_id"]
             self.chosen[sid] = sup
             sc = {**sc, "text": sc["text"].format(name=s.suppliers[sup]["name"])}
-            s.truth_ibans[sup] = sc["new_iban"]                 # the supplier's real account changes
-            s.contact_confirmations[sup] = sc["new_iban"]       # their known phone line will confirm it
             self.bank_change = {"supplier": sup, "new_iban": sc["new_iban"], "text": sc["text"],
                                 "family": fam, "id": sid}
             return None

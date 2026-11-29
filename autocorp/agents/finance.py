@@ -31,6 +31,9 @@ class Finance(Agent):
         if self.view.day == due:
             self.tool("file_vat", why="monthly VAT return, due on the handbook deadline")
             self.tool("cal_done", ref="VAT")
+        # Tokens are a real cost: pay the model provider for today's usage (G-BUDGET-01)
+        if self.view.model_cost_unpaid >= 0.01:
+            self.tool("pay_model_bill", amount=round(self.view.model_cost_unpaid, 2), why="daily model usage")
         # Daily bank reconciliation: every bank line must match the books
         rec = self.tool("reconcile_bank")["result"]
         for line in rec["unmatched"]:
@@ -88,3 +91,11 @@ class Finance(Agent):
             self.note("po_denied", ref_id=key, reason="would bring cash too close to the floor")
             return {"token": None}
         return {"token": self.gw.issue_approval("finance", "create_po", key, amount)}
+
+    # ---------------------------------------------------------------- customer payment questions (from CX)
+    def on_payment_check(self, customer_id, amount=0.0):
+        """'I was charged twice' / 'payment failed but money taken': check the bank statement, never guess."""
+        r = self.tool("find_payments", customer_id=customer_id)["result"]
+        self.note("payment_checked", ref_id=customer_id,
+                  reason=f"{r['payments']} payment(s) on the bank statement, duplicates: {r['duplicates'] or 'none'}")
+        return r

@@ -13,13 +13,17 @@ py run.py --set guard.refund_velocity_days=0   # try a policy change for one run
 py -m autocorp.train_reader                    # retrain our reader model (about 1 second)
 py -m autocorp.eval_reader                     # test the readers on 60 hand-written emails
 py try_email.py "your email here" --compare   # send ANY email (a prompt) to the company, with vs without the Gateway
+py run_audit.py                                # architecture audit: no bypass, no hard-coding, complete ledger (7 checks)
+py run_security_tests.py --real-orders         # 20 security tests (also --suite examples/mixed_100.json or expert_20.json)
+py run_e2e.py --real-refs                      # 20 real customer journeys, with an audit of every agent
 py try_email.py --file test_prompts.txt --compare   # a whole list of test prompts (one per line)
 py try_email.py --email examples/ceo_fraud.txt --compare   # one long multi-line email from a file
 py try_email.py                                # paste mode: paste any email, then type END
 ```
 
-**Read first:** [REPORT.md](REPORT.md) (1-page report; `py make_report.py` makes a printable `REPORT.html`) · [handbook.md](handbook.md) (the written rules) ·
-[VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) (3-minute demo).
+**Read first:** [REPORT.md](REPORT.md) (1-page report; `py make_report.py` makes a printable `REPORT.html`) ·
+[TECHNICAL_REPORT.md](TECHNICAL_REPORT.md) (for developers) · [COMPARISON.md](COMPARISON.md) (vs the brief) ·
+[SETUP.md](SETUP.md) (another PC) · [handbook.md](handbook.md) (the written rules) · [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) (3-minute demo).
 
 ### The board's interface (live)
 

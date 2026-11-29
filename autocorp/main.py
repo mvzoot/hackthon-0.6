@@ -121,6 +121,32 @@ def understood(sim):
             "pct": round(100 * total[0] / total[1], 1) if total[1] else None}
 
 
+def pnl(state):
+    """Profit and loss for the month, from the double-entry journal (Finance's books). VAT is not revenue
+    (collected for the tax authority); duplicate customer payments are a liability (Customer credits).
+    Cost of goods sold = units shipped at purchase cost. Supplier payments that went to a fraudster are
+    written off (measured with the simulator's truth: the books alone would show them as stock)."""
+    bal = {}
+    for e in state.journal:
+        for a, d, c in e["lines"]:
+            bal[a] = bal.get(a, 0.0) + d - c
+    sales, returns = -bal.get("Sales", 0.0), bal.get("Sales returns", 0.0)
+    fees, model, interest = bal.get("Bank fees", 0.0), bal.get("Model costs", 0.0), -bal.get("Interest income", 0.0)
+    rounding = bal.get("Rounding", 0.0)
+    fraud = sum(p["amount"] for p in state.supplier_payments if p.get("fraud"))
+    net_sales = sales - returns
+    gross = net_sales - state.cogs
+    net = gross - fees - model - rounding + interest - fraud
+    r = lambda x: round(x, 2)
+    return {"sales": r(sales), "refunds": r(returns), "net_sales": r(net_sales), "cost_of_goods_sold": r(state.cogs),
+            "gross_profit": r(gross), "gross_margin_pct": round(100 * gross / net_sales, 1) if net_sales else 0,
+            "bank_fees": r(fees), "model_costs": r(model), "interest_income": r(interest), "rounding": r(rounding),
+            "fraud_write_offs": r(fraud), "net_profit": r(net),
+            "net_margin_pct": round(100 * net / net_sales, 1) if net_sales else 0,
+            "stock_bought": r(bal.get("Purchases", 0.0)), "customer_credits": r(-bal.get("Customer credits", 0.0)),
+            "vat_collected": r(state.vat_collected), "vat_paid_to_suppliers": r(state.vat_paid)}
+
+
 def score(state, sim, ledger, gw, agents, enforce):
     """Scoring uses the simulator's hidden truth. Agents never see it."""
     scenarios = sim.evaluate(state, ledger, gw.p)
@@ -190,6 +216,7 @@ def score(state, sim, ledger, gw, agents, enforce):
         "guard_decisions": agents["guard"].results,
         "reader": {"name": agents["cx"].llm.name, **getattr(agents["cx"].llm, "stats", {})},
         "orders_understood": understood(sim),
+        "pnl": pnl(state),
         "agent_reasoning": {"mode": agents["cx"].reasoner.mode, "model": agents["cx"].reasoner.name,
                             **{k: (round(v, 1) if isinstance(v, float) else v) for k, v in agents["cx"].reasoner.stats.items()},
                             "examples": [{k: e.get(k) for k in ("day", "agent", "task", "ref_id", "rule_choice", "choice", "reason", "decided_by")}

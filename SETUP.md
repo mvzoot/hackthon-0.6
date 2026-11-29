@@ -25,7 +25,8 @@ reader model and the cache of the LLM's decisions.
 ```
 py run.py --ablation          # Windows (on macOS/Linux: python3 run.py --ablation)
 ```
-Expected: with the Gateway 11,523 DT and 11.38 DT lost; without it 8,166 DT and 3,619 DT lost.
+Expected: with the Gateway 11,637.93 DT cash, net profit +1,579.60 DT, 11.38 DT lost, 33/36 scenarios; without it 7,719.22 DT,
+net profit −2,040.87 DT, 4,269.38 DT lost, 16/36. Then run `py run_audit.py`: 7/7 checks must pass.
 Without Ollama it still works: the LLM decisions already in `models/decision_cache.json` are replayed,
 new ones fall back to the agents' rules.
 
