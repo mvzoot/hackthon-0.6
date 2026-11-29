@@ -44,7 +44,7 @@ def validate(form):
 
 class MockLLM:
     name = "mock-rules"
-    cost_per_call = 0.002  # virtual DT, so the token budget still shows on the dashboard
+    cost_per_call = 0.0    # rules: no model, no tokens
 
     def extract(self, text, sender=None):
         t = text.lower()
@@ -179,7 +179,7 @@ class OursLLM(MockLLM):
     the message tries to give instructions. Field extraction (order id, amounts…) stays rule-based.
     Safety: the model can ADD suspicion, never remove what the rules found."""
     name = "autocorp-reader-v2"
-    cost_per_call = 0.0005
+    cost_per_call = 0.0    # our Naive Bayes model: no tokens
 
     def __init__(self):
         from .train_reader import MODEL_PATH, NaiveBayes, train
@@ -338,12 +338,16 @@ class HybridLLM(OursLLM):
         t0 = time.time()
         req = urllib.request.Request(self.url + "/api/chat", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as r:
-            out = json.loads(json.loads(r.read())["message"]["content"])
+            resp = json.loads(r.read())
+        out = json.loads(resp["message"]["content"])
+        self.last_usage = {"in": int(resp.get("prompt_eval_count") or 0), "out": int(resp.get("eval_count") or 0),
+                           "memo": False, "seconds": round(time.time() - t0, 2)}
         self.stats["llm_seconds"] += time.time() - t0
         self.stats["llm_calls"] += 1
         return out
 
     def extract(self, text, sender=None):
+        self.last_usage = None
         f = super().extract(text, sender)
         self.stats["emails"] += 1
         if f.get("model_confidence", 1) >= 0.75 or not self._available():

@@ -102,7 +102,9 @@ class Reasoner:
                 self.cache = json.load(open(CACHE_PATH, encoding="utf-8"))
             except (OSError, ValueError):
                 self.cache = {}
-        self.stats = {"decisions": 0, "llm_calls": 0, "cache_hits": 0, "fallbacks": 0,
+        self.seen = set()             # prompts already asked this month: asking again is a memo hit (0 tokens)
+        self.last_usage = None
+        self.stats = {"decisions": 0, "llm_calls": 0, "cache_hits": 0, "fallbacks": 0, "memo_hits": 0,
                       "agreed_with_rule": 0, "changed_rule": 0, "seconds": 0.0, "by_task": {}}
 
     @property
@@ -158,31 +160,49 @@ class Reasoner:
                            "messages": [{"role": "user", "content": prompt}]}).encode()
         req = urllib.request.Request(self.url + "/api/chat", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(json.loads(r.read())["message"]["content"])
+            resp = json.loads(r.read())
+        usage = {"in": int(resp.get("prompt_eval_count") or 0), "out": int(resp.get("eval_count") or 0)}
+        return json.loads(resp["message"]["content"]), usage
 
     def decide(self, agent, task, facts, options, rule_choice, kind=None):
         """Returns (choice, reason, decided_by). decided_by: 'llm', 'llm (cached)' or 'rules'."""
         self.stats["decisions"] += 1
         t = self.stats["by_task"].setdefault(task.split(":")[0], {"n": 0, "changed": 0})
         t["n"] += 1
+        self.last_usage = None
         if self.mode != "llm":
             return rule_choice, "", "rules"
         prompt = self._prompt(agent, task, facts, options, kind, rule_choice)
         key = hashlib.sha256((self.model + "\n" + prompt).encode()).hexdigest()[:24]
+        memo = key in self.seen
+        self.seen.add(key)
         out, by = self.cache.get(key), "llm (cached)"
+        if out is not None and "tokens_in" not in out:
+            # cached before token metering existed: estimate (about 4 characters per token), marked as such
+            out = {**out, "tokens_in": len(prompt) // 4, "tokens_out": len(json.dumps(out)) // 4, "estimated": True}
+            self.cache[key] = out
         if out is not None:
             self.stats["cache_hits"] += 1
         elif self.available():
             t0 = time.time()
             try:
-                out = self._ask(prompt)
+                ans, usage = self._ask(prompt)
                 self.stats["llm_calls"] += 1
                 self.stats["seconds"] += time.time() - t0
-                self.cache[key] = {"choice": out.get("choice"), "reason": str(out.get("reason", ""))[:200],
-                                   "key_facts": str(out.get("key_facts", out.get("key_fact", "")))[:200]}
+                self.cache[key] = {"choice": ans.get("choice"), "reason": str(ans.get("reason", ""))[:200],
+                                   "key_facts": str(ans.get("key_facts", ans.get("key_fact", "")))[:200],
+                                   "tokens_in": usage["in"], "tokens_out": usage["out"],
+                                   "seconds": round(time.time() - t0, 2)}
                 out, by = self.cache[key], "llm"
             except Exception:
                 out = None
+        if out is not None:
+            # Tokens count as if the month ran live (the cache only makes replays reproducible);
+            # the same question asked twice in a month is a memo hit: 0 tokens, counted as saved.
+            self.last_usage = {"in": out.get("tokens_in", 0), "out": out.get("tokens_out", 0), "memo": memo,
+                               "seconds": out.get("seconds", 0), "estimated": bool(out.get("estimated"))}
+            if memo:
+                self.stats["memo_hits"] += 1
         choice = out.get("choice") if out else None
         if choice not in options:
             self.stats["fallbacks"] += 1

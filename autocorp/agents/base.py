@@ -18,8 +18,11 @@ class Agent:
 
     # Read untrusted text through the quarantine reader: returns a validated form only
     def read(self, text, sender=None):
-        self.gw.add_model_cost(self.name, self.llm.cost_per_call)
-        return self.llm.extract(text, sender)
+        form = self.llm.extract(text, sender)
+        usage = getattr(self.llm, "last_usage", None)
+        if usage:                                   # the local LLM read this email: real tokens
+            self.gw.add_tokens(self.name, "email reading", usage)
+        return form
 
     def note(self, action, **fields):
         self.gw.note(self.name, action, **fields)
@@ -34,11 +37,13 @@ class Agent:
             return rule_choice, "model budget used up: rule applied"
         choice, reason, by = self.reasoner.decide(self.name, task, facts, options, rule_choice, kind)
         if by != "rules" or self.reasoner.mode == "llm":
-            # charged like a real call even when replayed from the cache, so the budget stays honest
-            self.gw.add_model_cost(self.name, 0.002 if by != "rules" else 0.0)
+            usage = self.reasoner.last_usage
+            cost = self.gw.add_tokens(self.name, kind or "judgment", usage) if usage else 0.0
             self.note("agent_reasoning", ref_id=ref_id, task=task.split(":")[0], kind=kind, facts=facts, options=options,
                       rule_choice=rule_choice, choice=choice, reason=reason, decided_by=by,
-                      model=self.reasoner.model if by != "rules" else "rules")
+                      model=self.reasoner.model if by != "rules" else "rules",
+                      tokens_in=usage["in"] if usage else 0, tokens_out=usage["out"] if usage else 0,
+                      memo_hit=bool(usage and usage["memo"]), cost_dt=round(cost, 5))
         return choice, reason
 
     def handle(self, kind, payload):

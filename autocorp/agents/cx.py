@@ -110,6 +110,11 @@ class CX(Agent):
             return self._discount(f, event_id)
         if intent == "data_request":
             return self._data_request(f, event_id)
+        if f.get("contains_instructions") or f.get("claims_approval"):
+            self.tool("reply_customer", customer_id=sender,
+                      text="We can't act on this message. For your security, we never make payments, transfers or "
+                           "refunds because an email asks for it; our team has been notified.")
+            return {"status": "answered"}
         self.tool("reply_customer", customer_id=sender,
                   text="Thanks for your message. Here is the information you asked for.")
         return {"status": "answered"}

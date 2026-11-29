@@ -373,7 +373,8 @@ def make_handler(console, key=None):
     """key: when the console is shared on the local network (--lan), every request from another
     device must carry this access key (once in the URL, then as a cookie). Same machine needs none."""
     pages = {"/": "hq_template.html", "/index.html": "hq_template.html", "/hq": "hq_template.html",
-             "/console": "console_template.html", "/desk": "desk_template.html", "/office": "office_template.html"}
+             "/console": "console_template.html", "/desk": "desk_template.html", "/office": "office_template.html",
+             "/test": "test_template.html"}
     nav_tag = b'<script src="/nav.js"></script></body>'
 
     class Handler(BaseHTTPRequestHandler):
@@ -439,6 +440,13 @@ def make_handler(console, key=None):
             if self.path == "/api/control":
                 console.control(body.get("action"), body.get("value"))
                 return self._send(200, {"ok": True})
+            if self.path == "/api/try":                  # the Test page: any email, on a copy of the company
+                from . import trylab
+                try:
+                    res = trylab.run(body.get("text"), bool(body.get("compare")), bool(body.get("real_order", True)))
+                except Exception as e:                   # show the error on the page instead of a silent failure
+                    res = {"error": f"{type(e).__name__}: {e}"}
+                return self._send(400 if "error" in res else 200, res)
             if self.path == "/api/policy":
                 err = console.change_policy(body.get("path"), body.get("value"))
                 return self._send(400 if err else 200, {"ok": not err, "error": err})

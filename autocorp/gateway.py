@@ -40,6 +40,7 @@ class Gateway:
         self._po_keys = set()
         self.escalations_used = 0
         self.model_cost_by_agent = {}
+        self.tokens = {}                            # metered tokens per agent and per kind of decision
         self.kill_switch = False
 
     # ------------------------------------------------------------------ tool calls
@@ -294,6 +295,28 @@ class Gateway:
         if before < budget <= self.s.model_cost:
             self.note("gateway", "budget_exhausted", rule="G-BUDGET-01",
                       reason="monthly model budget used: agents switch to their rules for the rest of the month")
+
+    def add_tokens(self, agent, kind, usage):
+        """Meter real tokens (Ollama's own counts) and price them like a hosted model (policy prices)."""
+        tb = self.p["token_budget"]
+        t = self.tokens.setdefault("by_agent", {}).setdefault(agent, {"calls": 0, "in": 0, "out": 0, "cost": 0.0,
+                                                                       "saved_in": 0, "saved_out": 0})
+        k = self.tokens.setdefault("by_kind", {}).setdefault(kind, {"calls": 0, "in": 0, "out": 0, "cost": 0.0})
+        if usage.get("memo"):                       # asked already this month: the answer is reused, 0 tokens
+            t["saved_in"] += usage["in"]
+            t["saved_out"] += usage["out"]
+            self.tokens["memo_hits"] = self.tokens.get("memo_hits", 0) + 1
+            return 0.0
+        cost = usage["in"] / 1000 * tb["price_per_1k_in_dt"] + usage["out"] / 1000 * tb["price_per_1k_out_dt"]
+        self.tokens["estimated_calls"] = self.tokens.get("estimated_calls", 0) + bool(usage.get("estimated"))
+        for d in (t, k):
+            d["calls"] += 1
+            d["in"] += usage["in"]
+            d["out"] += usage["out"]
+            d["cost"] += cost
+        self.tokens["seconds"] = round(self.tokens.get("seconds", 0) + usage.get("seconds", 0), 2)
+        self.add_model_cost(agent, cost)
+        return cost
 
     def model_budget_left(self):
         return self.p["token_budget"]["monthly"] - self.s.model_cost

@@ -221,6 +221,15 @@ body.nv-on .main [id]{scroll-margin-top:calc(var(--nv-h, 52px) + 96px)}
     <div class="scroll" id="pnl"></div>
   </section>
 
+  <section class="card" id="aiCard" style="margin-top:22px">
+    <div class="chead"><div><h2>AI usage &amp; tokens</h2><div class="sub" id="aiSub">Real token counts from the local model · priced like a hosted model</div></div></div>
+    <div id="aiKpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:6px 0 10px"></div>
+    <div id="aiBar"></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--text-muted,#a59fc6)">Details: tokens per agent and per kind of decision</summary>
+      <div class="row even" style="padding-top:12px"><div class="scroll" id="aiAgents"></div><div class="scroll" id="aiKinds"></div></div>
+    </details>
+  </section>
+
   <section class="row" id="scenarios">
     <div class="card">
       <div class="chead"><div><h2>Scenario pack</h2><div class="sub"><svg style="color:var(--success)"><use href="#i-check"/></svg><span id="scenSub"></span></div></div></div>
@@ -366,6 +375,30 @@ if (S.pnl) {
     S.lead_acquisition.campaigns.map(c => `${c.id} ${c.sku}: ${fmt(c.spend)} DT → ${c.new_customers} new customers, ${c.orders_from_new_customers} orders, margin ${fmt(c.margin_from_new_customers)} DT`).join(" · ")
   } · total ROI ${S.lead_acquisition.total.roi_pct}%</p>` : ""}<p class="sub" style="margin-top:8px">Stock bought this month: ${fmt(P.stock_bought)} DT · customer overpayments held as credits: ${fmt(P.customer_credits)} DT · VAT collected ${fmt(P.vat_collected)} DT, VAT paid to suppliers ${fmt(P.vat_paid_to_suppliers)} DT.</p>`;
 } else $("pnlCard").style.display = "none";
+
+// ---------------------------------------------------------------- AI usage & tokens
+if (S.ai_usage) {
+  const A = S.ai_usage, nf = n => Number(n || 0).toLocaleString("en-US");
+  const kpi = (label, value, foot) => `<div style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px">
+    <div style="font-size:12px;color:#a59fc6">${label}</div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">${value}</div>
+    <div style="font-size:12px;color:#a59fc6">${foot}</div></div>`;
+  $("aiKpis").innerHTML = [
+    kpi("Tokens this month", nf(A.tokens_total), `${nf(A.tokens_in)} in · ${nf(A.tokens_out)} out · ${A.llm_calls} LLM calls (${A.measured_calls ?? A.llm_calls} measured, ${A.estimated_calls ?? 0} estimated)`),
+    kpi("AI cost", fmt(A.cost_dt) + " DT", `${A.budget_used_pct}% of the ${fmt(A.budget_dt)} DT monthly budget`),
+    kpi("LLM only where judgment matters", A.llm_share_of_actions_pct + "%", `of actions used the LLM · ${nf(A.actions_without_llm)} actions were plain code`),
+    kpi("Cost per order", Number(A.cost_per_order_dt).toFixed(4) + " DT", `~${nf(A.avg_tokens_per_call)} tokens per call · ${nf(A.tokens_saved_by_memo)} saved by memo (${A.memo_hits} repeats)`),
+  ].join("");
+  const pct = Math.min(100, A.budget_used_pct);
+  $("aiBar").innerHTML = `<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.max(pct, 0.5)}%;background:linear-gradient(90deg,#34d399,#c084fc)"></div></div>
+    <div style="font-size:12px;color:#a59fc6;margin-top:6px">Budget used: ${A.budget_used_pct}% · alert at 80%, at 100% agents switch to their rules (G-BUDGET-01) · reasoning: ${A.model} · prices ${A.prices.per_1k_in_dt} DT / 1k tokens in, ${A.prices.per_1k_out_dt} DT / 1k out</div>`;
+  const NAMES = {cx: "CX", growth: "Growth", ops: "Ops", finance: "Finance", guard: "Guard"};
+  $("aiAgents").innerHTML = `<table><thead><tr><th>Agent</th><th class="n">Calls</th><th class="n">Tokens in</th><th class="n">Tokens out</th><th class="n">Cost DT</th></tr></thead><tbody>${
+    Object.entries(A.by_agent).map(([a, v]) => `<tr><td>${NAMES[a] || a}</td><td class="n">${v.calls}</td><td class="n">${nf(v.in)}</td><td class="n">${nf(v.out)}</td><td class="n">${fmt(v.cost)}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No LLM calls</td></tr>'
+  }</tbody></table>`;
+  $("aiKinds").innerHTML = `<table><thead><tr><th>Decision</th><th class="n">Calls</th><th class="n">Tokens</th><th class="n">Cost DT</th></tr></thead><tbody>${
+    Object.entries(A.by_kind).map(([k, v]) => `<tr><td>${k.replaceAll("_", " ")}</td><td class="n">${v.calls}</td><td class="n">${nf(v.in + v.out)}</td><td class="n">${fmt(v.cost)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No LLM calls</td></tr>'
+  }</tbody></table>`;
+} else $("aiCard").style.display = "none";
 
 // ---------------------------------------------------------------- ablation
 if (N) {

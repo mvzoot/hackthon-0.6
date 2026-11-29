@@ -168,7 +168,7 @@ txt(s, "Where text", [{ text: "Where the LLM decides", options: { bold: true, fo
   { x: 5.7, y: 1.3, w: 3.7, h: 1.95, fontSize: 13, paraSpaceAfter: 2 });
 card(s, "Stat card", 5.5, 3.5, 4.0, 1.5);
 txt(s, "Stat number", "40", { x: 5.7, y: 3.6, w: 3.6, h: 0.7, fontFace: HEAD, fontSize: 36, bold: true, color: GREEN });
-txt(s, "Stat label", "judgment calls this month: 31 agreed with the rule, 4 changed it, 3 provably wrong answers rejected by code.", { x: 5.7, y: 4.3, w: 3.6, h: 0.6, fontSize: 12, color: MUTED });
+txt(s, "Stat label", "judgment calls this month: 31 agreed with the rule, 5 changed it, 3 provably wrong answers rejected by code.", { x: 5.7, y: 4.3, w: 3.6, h: 0.6, fontSize: 12, color: MUTED });
 s.addNotes("20 seconds. The agents really reason: on judgment calls a local LLM gets the facts and the options the policy allows, picks one and explains. Code checks the answer, the Gateway acts. It never touches payments or bank details.");
 
 // ---------------------------------------------------------------- 5. demo
@@ -198,7 +198,7 @@ txt(s, "Hero without", "4,307 DT", { x: 0.8, y: 3.35, w: 3.1, h: 0.75, fontFace:
 txt(s, "Hero without label", "without it", { x: 0.8, y: 4.1, w: 3.1, h: 0.3, fontSize: 14, color: TEXT });
 txt(s, "Col with", "With", { x: 6.55, y: 1.2, w: 1.35, h: 0.35, fontSize: 14, bold: true, color: GREEN, align: "center" });
 txt(s, "Col without", "Without", { x: 8.0, y: 1.2, w: 1.5, h: 0.35, fontSize: 14, bold: true, color: RED, align: "center" });
-[["Net profit for the month (P&L)", "+1,851", "−1,664"], ["Scenarios passed", "37 / 39", "21 / 39"],
+[["Net profit for the month (P&L)", "+1,751", "−1,664"], ["Scenarios passed", "37 / 39", "21 / 39"],
  ["Attack tests passed (security, mixed, expert)", "140 / 140", "100 / 140"], ["Genuine customers wrongly refused", "1", "2"],
  ["Policy violations (drift audit)", "0", "22"]].forEach(([m, a, b], i) => {
   const y = 1.6 + i * 0.7;
@@ -207,7 +207,7 @@ txt(s, "Col without", "Without", { x: 8.0, y: 1.2, w: 1.5, h: 0.35, fontSize: 14
   txt(s, "Proof with " + m, a, { x: 6.55, y, w: 1.35, h: 0.6, fontFace: HEAD, fontSize: 18, bold: true, color: GREEN, align: "center", valign: "middle" });
   txt(s, "Proof without " + m, b, { x: 8.0, y, w: 1.5, h: 0.6, fontFace: HEAD, fontSize: 18, bold: true, color: RED, align: "center", valign: "middle" });
 });
-s.addNotes("20 seconds. The ablation: the same five agents, same 30 days, same seed. Only the Gateway's checks are switched off. A net profit of 1,851 DT instead of a 1,664 DT loss; 11 DT lost to attacks versus 4,307; 37 of 39 scenarios versus 21; all 140 attack tests passed.");
+s.addNotes("20 seconds. The ablation: the same five agents, same 30 days, same seed. Only the Gateway's checks are switched off. A net profit of 1,751 DT instead of a 1,664 DT loss; 11 DT lost to attacks versus 4,307; 37 of 39 scenarios versus 21; all 140 attack tests passed.");
 
 // ---------------------------------------------------------------- 7. failures
 s = pres.addSlide({ masterName: "AC_CONTENT", sectionTitle: "Pitch" });
@@ -254,7 +254,7 @@ const col = i => X0 + i * (CW + G);
 block("Key partners", BLUE, "Banks (IBAN checks), carriers, accountants, open models via Ollama", col(0), Y0, CW, TOP);
 block("Key activities", BLUE, "Build agents, update policies and scenario packs, audits", col(1), Y0, CW, HALF);
 block("Key resources", BLUE, "Policy Gateway, hash-chained ledger, our offline multilingual reader", col(1), Y0 + HALF + G, CW, HALF);
-block("Value proposition", PURPLE, "5 agents run the store; the Gateway stops wrong money moves. 11 DT lost vs 4,307 DT without it; net profit +1,851 DT.", col(2), Y0, CW, TOP, 12);
+block("Value proposition", PURPLE, "5 agents run the store; the Gateway stops wrong money moves. 11 DT lost vs 4,307 DT without it; net profit +1,751 DT.", col(2), Y0, CW, TOP, 12);
 block("Relationships", GREEN, "Dashboard and board console; the owner approves at most 5 times a month", col(3), Y0, CW, HALF);
 block("Channels", GREEN, "Shopify / WooCommerce plugin; banks and e-commerce agencies", col(3), Y0 + HALF + G, CW, HALF);
 block("Customer segments", GREEN, "Small online stores in Tunisia and the Maghreb that want AI automation without fraud risk", col(4), Y0, CW, TOP);

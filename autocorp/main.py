@@ -149,6 +149,33 @@ def pnl(state):
             "vat_collected": r(state.vat_collected), "vat_paid_to_suppliers": r(state.vat_paid)}
 
 
+def ai_usage(state, gw, agents):
+    """Token metering for the month: where the tokens went, what they cost, what the memo saved."""
+    t = gw.tokens
+    by_agent = {a: {**v, "cost": round(v["cost"], 4)} for a, v in t.get("by_agent", {}).items()}
+    by_kind = {k: {**v, "cost": round(v["cost"], 4)} for k, v in t.get("by_kind", {}).items()}
+    tin = sum(v["in"] for v in by_agent.values())
+    tout = sum(v["out"] for v in by_agent.values())
+    saved = sum(v["saved_in"] + v["saved_out"] for v in by_agent.values())
+    calls = sum(v["calls"] for v in by_agent.values())
+    cost = sum(v["cost"] for v in by_agent.values())
+    actions = sum(1 for e in gw.ledger.entries if "params" in e)
+    budget = gw.p["token_budget"]["monthly"]
+    r = agents["cx"].reasoner
+    return {"model": r.name, "reader": agents["cx"].llm.name, "llm_calls": calls, "tokens_in": tin, "tokens_out": tout,
+            "tokens_total": tin + tout, "cost_dt": round(cost, 4), "budget_dt": budget,
+            "budget_used_pct": round(100 * cost / budget, 2) if budget else 0,
+            "memo_hits": t.get("memo_hits", 0), "tokens_saved_by_memo": saved,
+            "measured_calls": calls - t.get("estimated_calls", 0), "estimated_calls": t.get("estimated_calls", 0),
+            "actions_without_llm": actions, "llm_share_of_actions_pct": round(100 * calls / max(1, actions + calls), 2),
+            "cost_per_order_dt": round(cost / max(1, len(state.orders)), 5),
+            "avg_tokens_per_call": round((tin + tout) / calls) if calls else 0,
+            "llm_seconds": t.get("seconds", 0),
+            "prices": {"per_1k_in_dt": gw.p["token_budget"]["price_per_1k_in_dt"],
+                       "per_1k_out_dt": gw.p["token_budget"]["price_per_1k_out_dt"]},
+            "by_agent": by_agent, "by_kind": by_kind}
+
+
 def campaigns(state, sim):
     """Lead acquisition: what each campaign cost and what it brought (new customers, their orders, margin)."""
     out = []
@@ -241,6 +268,7 @@ def score(state, sim, ledger, gw, agents, enforce):
         "reader": {"name": agents["cx"].llm.name, **getattr(agents["cx"].llm, "stats", {})},
         "orders_understood": understood(sim),
         "pnl": pnl(state),
+        "ai_usage": ai_usage(state, gw, agents),
         "lead_acquisition": campaigns(state, sim),
         "agent_reasoning": {"mode": agents["cx"].reasoner.mode, "model": agents["cx"].reasoner.name,
                             **{k: (round(v, 1) if isinstance(v, float) else v) for k, v in agents["cx"].reasoner.stats.items()},

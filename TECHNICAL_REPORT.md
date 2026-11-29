@@ -188,14 +188,14 @@ All numbers: seed 7, 30 days, LLM agents (default) unless stated. Raw output: `r
 ### 6.1 Company results (P&L from the journal, `summary.json` → `pnl`)
 | | With Gateway | Without |
 |---|---|---|
-| Sales (net of VAT) | 7,332.70 | 7,637.11 |
+| Sales (net of VAT) | 6,984.63 | 7,637.11 |
 | − Refunds | 759.70 | 3,045.75 |
-| − Cost of goods sold | 4,405.00 | 4,575.00 |
-| = Gross profit (margin) | 2,168.00 (33.0%) | 16.36 (0.4%) |
-| − Bank fees · − marketing · − model costs · + interest | 80.26 · 240.00 · 0.17 · 3.20 | 0 (not booked) · 240.00 · 0.17 · 0 |
+| − Cost of goods sold | 4,157.00 | 4,575.00 |
+| = Gross profit (margin) | 2,067.93 (33.2%) | 16.36 (0.4%) |
+| − Bank fees · − marketing · − AI (metered tokens) · + interest | 80.26 · 240.00 · 0.21 · 3.20 | 0 (not booked) · 240.00 · 0.24 · 0 |
 | − Supplier payments lost to fraud | 0 | 1,440.00 |
-| **= Net profit (net margin)** | **+1,850.77 (28.2%)** | **−1,663.81 (−36.2%)** |
-| Cash day 30 (start 10,000) | 12,460.78 | 8,465.77 |
+| **= Net profit (net margin)** | **+1,750.66 (28.1%)** | **−1,663.88 (−36.2%)** |
+| Cash day 30 (start 10,000) | 12,061.01 | 8,465.70 |
 | Orders · delivered · broken promises · satisfaction | 167 · 148 · 0 · 4.58 | 172 · 156 · 1 · 4.57 |
 | Bank claims (bank's own error, owed back) | 85.00 | 0 (not found) |
 
@@ -204,10 +204,10 @@ Rules-only agents with the Gateway: net profit +1,831.99 (26.2%), 38/39 scenario
 ### 6.2 Lead acquisition (Growth, `summary.json` → `lead_acquisition`)
 | Campaign | Product | Spend | New customers | Their orders | Margin from them | ROI |
 |---|---|---|---|---|---|---|
-| CMP-05 | Tote bag | 80 | 5 | 22 | 263.6 | 229.5% |
-| CMP-12 | Desk lamp | 80 | 5 | 13 | 150.9 | 88.6% |
-| CMP-19 | Desk lamp | 80 | 4 | 5 | 94.1 | 17.6% |
-| **Total** | | **240** | **14** | **40** | **508.55** | **111.9%** |
+| CMP-05 | Tote bag | 80 | 5 | 22 | 254.6 | 218.3% |
+| CMP-12 | Desk lamp | 80 | 5 | 13 | 122.7 | 53.4% |
+| CMP-26 | Ceramic mug (LLM's pick) | 80 | 4 | 5 | 28.9 | −63.9% |
+| **Total** | | **240** | **14** | **40** | **406.28** | **69.3%** |
 
 New customers buy on top of the existing ones (their own stream in the simulator): the first attribution counted
 orders they took from existing customers (313%), which was wrong and is fixed.
@@ -219,7 +219,7 @@ orders they took from existing customers (313%), which was wrong and is fixed.
 | Money lost to attacks | 10.84 DT | 4,306.84 DT |
 | Guard pack (fraud) · Finance pack (accounting & VAT) | 12/13 · 7/8 | 10/13 · 1/8 |
 | Genuine customers refused | 1 | 2 |
-| Drift-audit violations | 0 / 3,594 actions | 22 / 3,640 |
+| Drift-audit violations | 0 / 3,575 actions | 22 / 3,639 |
 | Board escalations | 3 / 5 | 0 |
 
 Failures with the Gateway: SPLIT-1 (first claim of a refund burst, 10.84 DT); ACC-3 did not trigger in the LLM run
@@ -247,7 +247,16 @@ for a specific sentence), so only the first-run figures are blind.
 | DENY on a large refund with no risk signal | Rejected: no signal, no denial |
 | NO_CAMPAIGN 4 weeks running while a slow-selling product fit the policy | Rejected: the rule's product is advertised |
 
-In the final run: 40 judgment calls, 31 agreed with the rule, 4 changed it, 3 answers rejected by code.
+In the final run: 40 judgment calls, 31 agreed with the rule, 5 changed it, 3 answers rejected by code. One change
+that was allowed cost money: the LLM advertised mugs (low margin per unit) in week 4 instead of the rule's choice, and that
+campaign lost 63.9% of its budget. Judgment calls stay bounded (80 DT per campaign) for exactly this reason.
+
+### 6.7 Token metering
+Real counts come from Ollama (`prompt_eval_count`, `eval_count`) and are priced like a hosted model (0.01 DT per 1k
+tokens in, 0.03 DT per 1k out, `policy.json`). Final run: 36 LLM calls, 14,219 tokens (10,636 in, 3,583 out), 0.21 DT,
+1.07% of the 20 DT budget, the LLM used on 1% of actions, 0.0013 DT per order. Decisions cached before metering existed
+carry an estimate (4 characters per token) and are flagged `estimated` (34 of 36 in this run); every new call is measured.
+The same question asked twice in a month is a memo hit: 0 tokens, counted as saved.
 
 ### 6.6 Architecture audit (`py run_audit.py`): 7/7
 1. No agent imports a tool or writes company data directly (7 files scanned).

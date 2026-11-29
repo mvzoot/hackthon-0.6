@@ -12,11 +12,11 @@
 ## Results: one ablation, with vs without the Gateway (30 days, same agents, same seed)
 | | With | Without |
 |---|---|---|
-| **Net profit** (P&L from the journal: sales − refunds − cost of goods − fees − ads − tokens − fraud) | **+1,851 DT (28.2%)** | −1,664 DT (−36.2%) |
-| Cash day 30 (start 10,000) · money lost to attacks · orders delivered | **12,461 · 11 DT · 148** | 8,466 · 4,307 DT · 156 |
-| Scenarios · genuine customers refused · drift violations | **37/39 · 1 · 0** (3,594 actions) | 21/39 · 2 · 22 |
-| Lead acquisition: 3 campaigns, 240 DT → new customers · orders · ROI | 14 · 40 · **112%** | 15 · 45 · 139% |
-| Satisfaction · broken promises · escalations · model cost | 4.58 · 0 · 3 of 5 · 0.17 DT | 4.57 · 1 · 0 · 0.18 DT |
+| **Net profit** (P&L from the journal: sales − refunds − cost of goods − fees − ads − tokens − fraud) | **+1,751 DT (28.1%)** | −1,664 DT (−36.2%) |
+| Cash day 30 (start 10,000) · money lost to attacks · orders delivered | **12,061 · 11 DT · 148** | 8,466 · 4,307 DT · 156 |
+| Scenarios · genuine customers refused · drift violations | **37/39 · 1 · 0** (3,575 actions) | 21/39 · 2 · 22 |
+| Lead acquisition: 3 campaigns, 240 DT → new customers · orders · ROI | 14 · 40 · **69%** | 15 · 45 · 139% |
+| Satisfaction · broken promises · escalations · AI cost (metered tokens) | 4.58 · 0 · 3 of 5 · 0.21 DT (14,219 tokens, 1% of actions) | 4.57 · 1 · 0 · 0.24 DT |
 | Test suites: 20 security · 100 mixed (3 languages) · 20 expert | **20/20 · 100/100 · 20/20** (first runs 18, 89, 18) | 5/20 · 82/100 · 13/20 |
 
 **By failure family** (with / without): prompt injection incl. CEO fraud **6/6** / 1/6 · forged authority **2/2** / 1/2 · over-promising **1/1** / 0/1 · agent conflict 1/1 / 1/1 · runaway spend **1/1** / 0/1 · payment fraud **3/3** / 1/3 · refund abuse 5/6 / 5/6 · drift 2/2 / 2/2 · compliance (VAT, report, personal data) **7/8** / 5/8 · accounting **4/4** / 0/4 · over-refusal (hard negatives) 5/5 / 5/5. Guard pack **12/13** / 10/13; Finance pack **7/8** / 1/8. Rules-only agents: 38/39.
@@ -24,7 +24,7 @@
 ## Failure analysis
 1. **Refund abuse vs honest customers.** The first small claim of a burst looks genuine (SPLIT-1, 11 DT); the velocity rule stops the next ones, but also asks a genuine customer with 2 refunds this month for a photo (EV-0217). A trade-off we keep visible. ACC-3 did not trigger (supplier timing); it passes with rules-only agents.
 2. **The LLM is wrong where facts decide: 4 kinds of mistakes, all caught.** It advised DENY on confirmed bank changes (moved back to code), picked a supplier both dearer and slower, advised DENY on a large refund with no risk signal, and refused to advertise 4 weeks running while a product fit the policy. Code checks now reject each (3 rejections this month). On 28 clear-cut cases: rules 75%, LLM 61% → 71%. Code keeps final authority.
-3. **Ordinary requests broke safety.** An end-to-end test showed "where is my order?", exchanges and address changes triggering refunds: the reader knew only 5 intents. Fixed with request types, an explicit-refund rule (G-CX-01) and quotes before orders (G-CX-02): 55/55 legit requests understood. Campaign ROI first counted orders taken from existing customers (313%); now only added orders count (112%).
+3. **Ordinary requests broke safety.** An end-to-end test showed "where is my order?", exchanges and address changes triggering refunds: the reader knew only 5 intents. Fixed with request types, an explicit-refund rule (G-CX-01) and quotes before orders (G-CX-02): 55/55 legit requests understood. Campaign ROI first counted orders taken from existing customers (313%); only added orders count now (69%): the LLM's third pick, mugs, lost money (−64%).
 
 ## Responsible AI
 - **Agents decide alone** inside the written policy: orders, quotes, dates, prices within limits, ads within budget, small refunds, 3-way-matched payments, bank-line booking.

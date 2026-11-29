@@ -4,7 +4,7 @@
    keyboard shortcuts, and a vibration on phones when the board is needed. */
 (function () {
   const path = location.pathname, hash = location.hash;
-  const page = path === "/console" ? "board" : path === "/desk" ? "desk" : path === "/office" ? "office"
+  const page = path === "/console" ? "board" : path === "/desk" ? "desk" : path === "/office" ? "office" : path === "/test" ? "test"
     : path === "/dashboard" ? (hash === "#ledger" ? "ledger" : "dashboard") : "hq";
   const TABS = [
     {id: "hq", label: "HQ", href: "/", key: "1", icon: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>'},
@@ -13,6 +13,7 @@
     {id: "office", label: "Office", href: "/office", key: "4", icon: '<rect x="3" y="5" width="18" height="16" rx="2" opacity=".35"/><rect x="3" y="5" width="18" height="5" rx="2"/><rect x="7" y="2" width="2" height="5" rx="1"/><rect x="15" y="2" width="2" height="5" rx="1"/>'},
     {id: "dashboard", label: "Dashboard", href: "/dashboard", key: "5", icon: '<rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="16" y="3" width="4" height="17" rx="1"/>'},
     {id: "ledger", label: "Ledger", href: "/dashboard#ledger", key: "6", icon: '<rect x="4" y="5" width="16" height="2.6" rx="1"/><rect x="4" y="10.7" width="16" height="2.6" rx="1"/><rect x="4" y="16.4" width="10" height="2.6" rx="1"/>'},
+    {id: "test", label: "Test", href: "/test", key: "7", icon: '<path d="M9 3h6v2h-1v5.2l4.8 8.3A2 2 0 0 1 17 21H7a2 2 0 0 1-1.8-2.5L10 10.2V5H9z"/>'},
   ];
 
   // ---------------------------------------------------------------- styles
@@ -105,7 +106,7 @@
            @media (max-width:760px){.main{padding-bottom:90px!important}.nv-cap{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}`,
   };
   const st = document.createElement("style");
-  st.textContent = css + (page === "hq" ? pageCss.hq : ["board", "desk", "office"].includes(page) ? pageCss.board : pageCss.dash);
+  st.textContent = css + (page === "hq" ? pageCss.hq : ["board", "desk", "office", "test"].includes(page) ? pageCss.board : pageCss.dash);
   document.head.appendChild(st);
   document.body.classList.add("nv-on");
 

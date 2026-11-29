@@ -45,7 +45,10 @@
   },
   "token_budget": {
     "monthly": 20.0,
-    "alert_pct": 0.8
+    "alert_pct": 0.8,
+    "price_per_1k_in_dt": 0.01,
+    "price_per_1k_out_dt": 0.03,
+    "note": "Virtual prices, like a hosted model, so tokens are a real cost; the models run locally."
   },
   "permissions": {
     "cx": [
