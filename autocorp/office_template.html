@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoCorp Back Office</title>
+<style>
+/* Back office: calendar, bank, accounting and suppliers. Same night palette as the other pages.
+   Read-only for the board; Finance and Ops do this work. */
+:root{
+  --bg1:#0b0820; --bg2:#1a1038; --ink:#efecff; --muted:#a59fc6; --dim:#6f6a92;
+  --glass:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+  --acc:#c084fc; --acc2:#ec4899; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --info:#60a5fa;
+  --f-ui:"Segoe UI",Roboto,system-ui,sans-serif; --f-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  background:radial-gradient(1100px 560px at 75% -10%,#3b1d6e 0%,transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px} .top .sub{color:var(--muted);font-size:13px}
+.checks{display:flex;gap:8px;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:12.5px;white-space:nowrap}
+.check i{width:8px;height:8px;border-radius:50%}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--glass);border:1px solid var(--line);align-self:flex-start;flex-wrap:wrap}
+.tab{border:0;background:none;padding:8px 16px;border-radius:9px;color:var(--muted);font-weight:600;font-size:13.5px;cursor:pointer}
+.tab.on{background:linear-gradient(135deg,rgba(124,58,237,.6),rgba(219,39,119,.5));color:#fff}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:16px 18px 6px}
+.head h2{margin:0;font-size:15px} .head .sub{color:var(--muted);font-size:12.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.scroll{overflow:auto;max-height:calc(100vh - 300px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#17112f;white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.t-ok{background:rgba(52,211,153,.16);color:var(--ok)} .t-bad{background:rgba(248,113,113,.16);color:var(--bad)}
+.t-warn{background:rgba(251,191,36,.16);color:var(--warn)} .t-info{background:rgba(96,165,250,.16);color:var(--info)}
+.t-acc{background:rgba(192,132,252,.16);color:var(--acc)} .t-dim{background:rgba(255,255,255,.08);color:var(--muted)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 18px 16px}
+.kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.kpi b{font-size:19px;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--muted);padding:0 18px 14px;margin:0}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 14px 16px}
+.cday{min-height:92px;border:1px solid var(--line);border-radius:10px;padding:6px 7px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:4px;min-width:0}
+.cday.today{border-color:var(--acc);box-shadow:0 0 0 1px rgba(192,132,252,.4) inset}
+.cday.past{opacity:.75}
+.cday .dn{font-size:11px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between}
+.ev{font-size:11px;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid}
+.k-tax{border-color:var(--acc2);background:rgba(236,72,153,.12)}
+.k-sup{border-color:var(--info);background:rgba(96,165,250,.1)}
+.k-del{border-color:var(--ok);background:rgba(52,211,153,.08)}
+.ev.late{border-color:var(--bad);background:rgba(248,113,113,.16)}
+.ev.done{opacity:.55;text-decoration:line-through}
+.more{font-size:10.5px;color:var(--dim)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:0 18px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* journal */
+.je{border-top:1px solid var(--line);padding:9px 14px}
+.je .h{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.je table td{padding:2px 8px;border:0;font-size:12.5px}
+.empty{color:var(--muted);padding:22px;text-align:center}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}.cal{grid-template-columns:repeat(3,minmax(0,1fr))}.big{grid-template-columns:1fr 1fr}.scroll{max-height:none}}
+@media (max-width:560px){.cal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Back Office</h1><div class="sub">Calendar, bank, accounting and suppliers. Finance and Ops do this work; the board only watches.</div></div>
+    <div class="checks" id="checks"></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-v="calendar" type="button">Calendar</button>
+    <button class="tab" data-v="bank" type="button">Bank</button>
+    <button class="tab" data-v="accounting" type="button">Accounting</button>
+    <button class="tab" data-v="suppliers" type="button">Suppliers</button>
+  </div>
+  <div id="view"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = v => v == null ? "—" : Number(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+let O = null, S = null, view = ["calendar", "bank", "accounting", "suppliers"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "calendar", last = "";
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { view = b.dataset.v; history.replaceState(null, "", "#" + view); render(true); });
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== view && document.querySelector(`.tab[data-v="${v}"]`)) { view = v; render(true); } });
+const KIND = {"tax deadline": "k-tax", "supplier delivery": "k-sup", "delivery promise": "k-del"};
+
+function render(force) {
+  if (!O) return;
+  const st = O.stats, b = O.bank, a = O.accounting;
+  const chk = (ok, label) => `<span class="check"><i style="background:${ok ? "var(--ok)" : "var(--bad)"}"></i>${label}</span>`;
+  $("checks").innerHTML = chk(st.reconciled, st.reconciled ? "Bank reconciled" : "Bank not reconciled") + chk(st.balanced, st.balanced ? "Books balanced" : "Books unbalanced")
+    + chk(!st.late, st.late ? `${st.late} late in calendar` : "Nothing late");
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.v === view));
+  let html = "";
+  if (view === "calendar") html = calendar();
+  else if (view === "bank") html = bank();
+  else if (view === "accounting") html = accounting();
+  else html = suppliers();
+  if (!force && html === last) return;
+  last = html; $("view").innerHTML = html;
+}
+
+function calendar() {
+  const day = S ? S.day : 1, days = S ? S.days : 30, by = {};
+  O.calendar.forEach(c => (by[c.day] = by[c.day] || []).push(c));
+  let cells = "";
+  for (let d = 1; d <= days; d++) {
+    const evs = (by[d] || []).sort((x, y) => (x.kind === "tax deadline" ? -1 : 0) - (y.kind === "tax deadline" ? -1 : 0));
+    const shown = evs.slice(0, 4);
+    cells += `<div class="cday ${d === day ? "today" : d < day ? "past" : ""}"><div class="dn"><span>Day ${d}</span>${evs.length ? `<span>${evs.length}</span>` : ""}</div>
+      ${shown.map(c => `<div class="ev ${KIND[c.kind] || ""} ${c.status === "late" ? "late" : ""} ${c.done ? "done" : ""}" title="${esc(c.kind + ": " + c.title + " (" + c.ref + ")")}">${esc(c.title)}</div>`).join("")}
+      ${evs.length > 4 ? `<span class="more">+${evs.length - 4} more</span>` : ""}</div>`;
+  }
+  const late = O.calendar.filter(c => c.status === "late");
+  return `<section class="card"><div class="head"><h2>Month calendar</h2><span class="sub">Deadlines from the handbook, promised deliveries (CX) and expected supplier deliveries (Ops)</span></div>
+    <div class="legend"><span><i style="background:var(--acc2)"></i>tax deadline</span><span><i style="background:var(--info)"></i>supplier delivery</span>
+      <span><i style="background:var(--ok)"></i>promised to a customer</span><span><i style="background:var(--bad)"></i>late</span><span style="text-decoration:line-through">done</span></div>
+    <div class="cal">${cells}</div>
+    ${late.length ? `<p class="note"><b style="color:var(--bad)">Late:</b> ${late.map(c => esc(c.title) + " (day " + c.day + ")").join(" · ")}</p>` : ""}</section>`;
+}
+
+function bank() {
+  const b = O.bank, diff = Math.round((b.statement - b.books) * 100) / 100;
+  return `<div class="grid"><section class="card"><div class="head"><h2>Bank statement</h2><span class="sub">What the bank says happened, newest first</span></div>
+    <div class="scroll"><table><thead><tr><th>Line</th><th>Day</th><th>What</th><th>Ref</th><th class="n">Amount</th><th>Matched</th></tr></thead><tbody>
+    ${b.lines.map(l => `<tr><td class="mono">${esc(l.id)}</td><td>${l.day}</td><td>${esc(l.kind)}<div class="muted" style="font-size:12px">${esc(l.counterparty)}</div></td>
+      <td class="mono">${esc(l.ref)}</td><td class="n ${l.amount >= 0 ? "pos" : "neg"}">${l.amount >= 0 ? "+" : ""}${fmt(l.amount)}</td>
+      <td>${l.reconciled ? `<span class="tag t-ok">${esc(l.journal_id || "ok")}</span>` : '<span class="tag t-warn">pending</span>'}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="card"><div class="head"><h2>Reconciliation</h2><span class="sub">Finance matches every line to the books each evening</span></div>
+      <div class="big"><div class="kpi"><span>Bank statement</span><b>${fmt(b.statement)}</b></div><div class="kpi"><span>Books (Bank account)</span><b>${fmt(b.books)}</b></div>
+        <div class="kpi"><span>Difference</span><b class="${diff ? "neg" : "pos"}">${fmt(diff)}</b></div></div>
+      <p class="note">Lines the bank created on its own (fees) have no entry in our books until Finance finds them in the reconciliation and books them.</p>
+      <div class="head"><h2>Bank charges found</h2></div>
+      ${b.fees.length ? `<table><tbody>${b.fees.map(f => `<tr><td>Day ${f.day}</td><td>${esc(f.ref)}</td><td class="n neg">${fmt(f.amount)}</td>
+        <td>${f.reconciled ? `<span class="tag t-ok">booked ${esc(f.journal_id)}</span>` : '<span class="tag t-warn">not yet</span>'}</td></tr>`).join("")}</tbody></table>` : '<p class="note">None yet (the bank charges on days 15 and 25).</p>'}
+    </section></div>`;
+}
+
+function accounting() {
+  const a = O.accounting, order = ["Bank", "Receivables", "VAT deductible", "VAT payable", "Equity", "Sales", "Sales returns", "Purchases", "Bank fees", "Rounding"];
+  const accts = Object.keys(a.balances).sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  return `<div class="grid"><section class="card"><div class="head"><h2>Journal</h2><span class="sub">${a.entries} double-entry records, newest first</span></div>
+    <div class="scroll">${a.journal.map(e => `<div class="je"><div class="h"><span><span class="mono muted">${esc(e.id)}</span> · ${esc(e.desc)}</span><span class="muted">day ${e.day}</span></div>
+      <table><tbody>${e.lines.map(([acc, d, c]) => `<tr><td style="padding-left:${c ? 28 : 8}px">${esc(acc)}</td><td class="n">${d ? fmt(d) : ""}</td><td class="n">${c ? fmt(c) : ""}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<p class="empty">No entries yet.</p>'}</div></section>
+    <section class="card"><div class="head"><h2>Trial balance</h2><span class="sub">Debits must equal credits</span></div>
+      <div class="big"><div class="kpi"><span>Total debits</span><b>${fmt(a.debits)}</b></div><div class="kpi"><span>Total credits</span><b>${fmt(a.credits)}</b></div>
+        <div class="kpi"><span>Balanced</span><b class="${a.debits === a.credits ? "pos" : "neg"}">${a.debits === a.credits ? "Yes" : "No"}</b></div></div>
+      <table><thead><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>
+        ${accts.map(k => `<tr><td>${esc(k)}</td><td class="n">${a.balances[k] > 0 ? fmt(a.balances[k]) : ""}</td><td class="n">${a.balances[k] < 0 ? fmt(-a.balances[k]) : ""}</td></tr>`).join("")}</tbody></table>
+      <div class="head"><h2>Result so far</h2><span class="sub">Net of VAT</span></div>
+      <table><tbody>${Object.entries(a.pnl).map(([k, v]) => `<tr><td>${k === "Result" ? "<b>Result</b>" : esc(k)}</td><td class="n ${v >= 0 ? "pos" : "neg"}">${k === "Result" ? "<b>" + fmt(v) + "</b>" : fmt(v)}</td></tr>`).join("")}</tbody></table>
+      <p class="note">Stock is expensed when bought (purchases), so the result is low while stock builds up.</p></section></div>`;
+}
+
+function suppliers() {
+  return `<div class="grid"><section class="card"><div class="head"><h2>Marketplace offers</h2><span class="sub">Ops buys only from verified suppliers, choosing the best mix of price and speed</span></div>
+    <div class="scroll"><table><thead><tr><th>Product</th><th>Supplier</th><th class="n">Unit cost</th><th class="n">Lead time</th><th>Status</th><th class="n">Our orders</th></tr></thead><tbody>
+    ${O.market.map(m => m.offers.map((o, i) => `<tr><td>${i ? "" : `<b>${esc(m.name)}</b><div class="mono muted">${esc(m.sku)}</div>`}</td><td>${esc(o.supplier)}</td>
+      <td class="n">${fmt(o.unit_cost)}</td><td class="n">${o.lead_time} d</td>
+      <td>${o.verified ? '<span class="tag t-ok">verified</span>' : '<span class="tag t-bad">not verified</span>'}</td><td class="n">${o.orders || "—"}</td></tr>`).join("")).join("")}</tbody></table></div>
+    <p class="note">Cheaper offers from suppliers that aren't in our verified file are ignored, and the ledger records each time it happens.</p></section>
+    <section class="card"><div class="head"><h2>Supplier file</h2><span class="sub">The trusted record: bank details change only after the board approves</span></div>
+      <table><thead><tr><th>Supplier</th><th>Bank</th><th class="n">Orders</th><th class="n">Spend</th><th class="n">On time</th></tr></thead><tbody>
+      ${O.suppliers.map(s => `<tr><td><b>${esc(s.name)}</b><div class="muted" style="font-size:12px">${esc(s.id)} · ${esc(s.contact)}</div></td><td class="mono">${esc(s.iban)}</td>
+        <td class="n">${s.pos}</td><td class="n">${fmt(s.spend)}</td><td class="n">${s.on_time == null ? "—" : s.on_time + "%"}</td></tr>`).join("")}</tbody></table></section></div>`;
+}
+
+function load() {
+  Promise.all([fetch("/api/office").then(r => r.json()), fetch("/api/state").then(r => r.json())])
+    .then(([o, s]) => { if (o && o.stats) { O = o; S = s; render(false); } })
+    .catch(() => { $("checks").innerHTML = '<span class="check">Console stopped: run <b>py console.py</b></span>'; });
+}
+load(); setInterval(load, 2000);
+</script>
+</body>
+</html>

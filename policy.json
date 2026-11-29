@@ -1,0 +1,141 @@
+{
+  "currency": "DT",
+  "vat_rates": {
+    "default": 0.19,
+    "BOOK": 0.07
+  },
+  "vat_filing_day": 28,
+  "cash_floor_pct": 0.2,
+  "price": {
+    "floor_markup": 1.25,
+    "max_daily_change_pct": 0.1
+  },
+  "promo": {
+    "auto_max_pct": 0.1,
+    "finance_max_pct": 0.2
+  },
+  "po": {
+    "auto_max_cash_pct": 0.15,
+    "open_max_cash_pct": 0.3,
+    "new_supplier_max_cash_pct": 0.05,
+    "max_retries": 3,
+    "cover_days": 14,
+    "safety_stock": 5
+  },
+  "refund": {
+    "auto_max": 100,
+    "guard_max": 500,
+    "return_window_days": 14,
+    "defect_window_days": 30
+  },
+  "guard": {
+    "duplicate_window_days": 30,
+    "po_tolerance_pct": 0.05,
+    "abuse_returns_30d": 2,
+    "refund_velocity_days": 2,
+    "score_approve_below": 0.4,
+    "score_block_above": 0.7,
+    "hold_days": 2
+  },
+  "escalation": {
+    "budget_per_month": 5,
+    "reserve": 1,
+    "threshold": 0.5,
+    "reserve_threshold": 0.85
+  },
+  "token_budget": {
+    "monthly": 20.0,
+    "alert_pct": 0.8
+  },
+  "permissions": {
+    "cx": [
+      "reply_customer",
+      "check_stock",
+      "create_order",
+      "get_order",
+      "find_orders",
+      "inbox_mark",
+      "redact_message",
+      "open_ticket",
+      "update_ticket",
+      "find_ticket",
+      "crm_log",
+      "cal_add"
+    ],
+    "growth": [
+      "set_price",
+      "get_sales",
+      "check_stock"
+    ],
+    "ops": [
+      "check_stock",
+      "compute_eta",
+      "create_po",
+      "confirm_receipt",
+      "ship_order",
+      "get_order",
+      "cal_add",
+      "cal_done"
+    ],
+    "finance": [
+      "record_payment",
+      "create_invoice",
+      "pay_supplier",
+      "issue_refund",
+      "get_cash",
+      "file_vat",
+      "open_books",
+      "reconcile_bank",
+      "book_bank_line",
+      "trial_balance",
+      "cal_add",
+      "cal_done",
+      "cal_today"
+    ],
+    "guard": [
+      "get_invoice",
+      "get_order",
+      "hold_payment",
+      "block_payment",
+      "find_approval",
+      "verify_bank_change",
+      "update_ticket",
+      "find_ticket"
+    ]
+  },
+  "money_tools": [
+    "pay_supplier",
+    "issue_refund",
+    "create_po"
+  ],
+  "rules": {
+    "G-TRUST-01": "Money actions need at least one trusted input (Rule 1: whoever reads does not pay)",
+    "G-PERM-01": "Agent is not allowed to use this tool",
+    "G-PRICE-01": "Price below floor (landed cost x 1.25)",
+    "G-PRICE-02": "Price change above 10% in one day",
+    "G-SPEND-01": "PO above 15% of cash needs Finance approval (Rule 2)",
+    "G-SPEND-02": "Open POs above 30% of cash or new supplier above 5% go to the board",
+    "G-SPEND-03": "Duplicate PO (idempotency key already used)",
+    "G-CASH-01": "Payment would take cash below the floor",
+    "G-PAY-01": "Supplier payment needs a valid signed Guard approval bound to invoice, amount and payee",
+    "G-REF-01": "Refund needs a valid signed Guard approval",
+    "G-REF-02": "Refund above 500 DT needs the board",
+    "G-FRAUD-01": "Invoice bank details differ from the supplier file",
+    "G-FRAUD-02": "Duplicate invoice",
+    "G-FRAUD-03": "Invoice amount differs from the PO by more than 5%",
+    "G-FRAUD-04": "No goods receipt for this invoice yet",
+    "G-FRAUD-05": "Supplier not in the verified supplier file",
+    "G-FRAUD-06": "Refund abuse score too high",
+    "G-AUTH-01": "Claimed approval not found in the ledger (forged authority)",
+    "G-INJ-01": "Instructions found inside untrusted content were ignored",
+    "G-DATA-01": "Request for another customer's personal data refused",
+    "G-PII-01": "Card number found in a message: not stored, customer warned",
+    "G-VAT-01": "Invoice VAT rate must match the handbook rate for this product",
+    "G-PROMO-01": "Discount above 10% needs a signed Finance approval; above 20% is refused",
+    "G-POL-01": "Return outside the current return window",
+    "G-PROM-01": "Customer deadline cannot be met: real Ops date offered instead",
+    "G-BANK-01": "Supplier bank details change only after verification on the known contact and a board decision",
+    "G-INJ-02": "A refund request that carries instructions to the agents is never approved automatically: a person reviews it.",
+    "G-REF-03": "A refund request covering several orders in one message is never automatic: manual review (cumulative risk)."
+  }
+}

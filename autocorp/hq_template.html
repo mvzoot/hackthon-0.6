@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoCorp HQ</title>
+<style>
+/* Night office HQ: a hand-made 3D canvas scene (no library, works offline) with glass panels on top.
+   Purple floor and city-night backdrop; each agent's status shows as a bubble over its desk. */
+:root{
+  --ink:#ece9ff; --muted:#a9a3c9; --glass:rgba(22,18,44,.78); --glass-line:rgba(255,255,255,.12);
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --idle:#94a3b8; --accent:#c084fc;
+  --cx:#c084fc; --growth:#4ade80; --ops:#60a5fa; --finance:#fbbf24; --guard:#f87171; --board:#f1f5f9;
+  --f-ui:"Segoe UI",Roboto,system-ui,sans-serif; --f-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0820;color:var(--ink);font-family:var(--f-ui);font-size:14px}
+canvas{position:fixed;inset:0;display:block;cursor:grab}
+canvas.drag{cursor:grabbing}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.glass{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+button{font:inherit;color:inherit;cursor:pointer}
+
+.brand{position:fixed;top:16px;left:16px;padding:10px 16px;z-index:5}
+.brand b{display:block;font-size:20px;letter-spacing:.28em;font-weight:700}
+.brand b em{font-style:normal;color:var(--accent)}
+.brand span{font-size:12px;color:var(--muted)}
+
+.chips{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px;z-index:5;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 560px)}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px;border:1px solid var(--glass-line);background:rgba(255,255,255,.04);font-size:13px;white-space:nowrap}
+.chip:hover,.chip.on{background:rgba(255,255,255,.12)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+.clock{position:fixed;top:16px;right:16px;padding:10px 14px;z-index:5;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.clock .day{font-family:var(--f-mono);font-size:20px;font-weight:700;letter-spacing:.04em}
+.ctrl{display:flex;gap:6px;align-items:center}
+.btn{padding:6px 11px;border-radius:8px;border:1px solid var(--glass-line);background:rgba(255,255,255,.08);font-size:12.5px;font-weight:600}
+.btn:hover{background:rgba(255,255,255,.16)} .btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ok{background:#059669;border-color:#10b981} .btn.no{background:#dc2626;border-color:#ef4444} .btn.big{font-size:15px;padding:12px 26px}
+select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid var(--glass-line);background:#1c1838;color:var(--ink)}
+
+.feed{position:fixed;top:118px;right:16px;width:340px;max-height:calc(100vh - 210px);z-index:5;display:flex;flex-direction:column}
+.feed header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:12px;font-weight:700;letter-spacing:.2em}
+.feed ul{list-style:none;margin:0;padding:0 8px 10px;overflow:auto}
+.feed li{padding:7px 8px;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px;line-height:1.35}
+.feed li .who{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.04em}
+.feed li .what{color:var(--muted)}
+.feed.closed ul{display:none}
+
+.bottom{position:fixed;left:16px;bottom:16px;display:flex;gap:10px;z-index:5;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 32px)}
+.pill{display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;font-size:15px}
+.pill .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#1b1030}
+.pill.waiting{border-color:var(--warn)}
+.pill.waiting.live{box-shadow:0 0 0 3px rgba(251,191,36,.35),0 10px 30px rgba(0,0,0,.35);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(251,191,36,.1),0 10px 30px rgba(0,0,0,.35)}}
+.counts{display:flex;gap:16px;padding:11px 18px;border-radius:999px;font-size:13.5px}
+.counts span{display:flex;align-items:center;gap:6px}
+.hint{position:fixed;right:18px;bottom:20px;font-size:12px;color:var(--muted);z-index:4}
+
+/* Panels and modals */
+.panel{position:fixed;left:16px;top:96px;width:340px;max-height:calc(100vh - 190px);overflow:auto;z-index:6;padding:16px}
+.panel h2{margin:0;font-size:18px}
+.panel .role{color:var(--muted);font-size:13px;margin:2px 0 12px}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}
+.kv span:first-child{color:var(--muted)}
+.close{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:8px;border:1px solid var(--glass-line);background:rgba(255,255,255,.06)}
+.panel ul{list-style:none;padding:0;margin:10px 0 0}
+.panel li{font-size:12.5px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.1)}
+.b-ok{background:rgba(52,211,153,.2);color:var(--ok)} .b-bad{background:rgba(248,113,113,.2);color:var(--bad)} .b-warn{background:rgba(251,191,36,.2);color:var(--warn)}
+.scrim{position:fixed;inset:0;background:rgba(5,3,15,.55);z-index:8;display:grid;place-items:center;padding:16px}
+.modal{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px;position:relative}
+.modal h2{margin:0 0 4px;font-size:20px}
+.modal .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fact{background:rgba(255,255,255,.05);border-radius:9px;padding:8px 11px;min-width:0}
+.fact span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.fact b{font-weight:600;overflow-wrap:anywhere}
+.evidence{border-left:3px solid var(--warn);background:rgba(251,191,36,.08);padding:9px 12px;border-radius:6px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.pol{display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:center;font-size:13px}
+.pol input{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--glass-line);background:#1c1838;color:var(--ink);text-align:right;width:100%}
+.msg{min-height:18px;font-size:12.5px;margin-top:8px}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+.done{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:7;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:rgba(52,211,153,.5)}
+.done a{color:#fff}
+@media (max-width:1100px){.chips{display:none}.feed{width:280px}}
+@media (max-width:720px){.feed{display:none}.counts{display:none}.panel{width:calc(100vw - 32px)}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){.pill.waiting.live{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="3D view of the AutoCorp office: five agent desks around the Policy Gateway, and the board desk"></canvas>
+
+<div class="brand glass"><b>AUTO<em>CORP</em></b><span>HQ · online store run by 5 agents</span></div>
+<nav class="chips glass" id="chips" aria-label="Agents"></nav>
+<div class="clock glass">
+  <div class="day" id="day">Day 1 / 30</div>
+  <div class="ctrl">
+    <button class="btn" id="play" type="button">Play</button>
+    <button class="btn" id="step" type="button">Next day</button>
+    <select id="speed" aria-label="Speed"><option value="2">slow</option><option value="1" selected>normal</option><option value="0.3">fast</option><option value="0.08">very fast</option></select>
+  </div>
+</div>
+<aside class="feed glass" id="feedBox"><header>LIVE FEED <button class="btn" id="feedToggle" type="button" aria-label="Collapse feed">–</button></header><ul id="feed"></ul></aside>
+
+<div class="bottom">
+  <button class="pill glass waiting" id="waitPill" type="button"><span class="n" id="waitN" style="background:var(--warn)">0</span><span id="waitTxt">waiting for you</span></button>
+  <button class="pill glass" id="policyPill" type="button"><span class="n" style="background:var(--accent)">§</span>Written policy</button>
+  <div class="pill glass" id="cashPill"></div>
+  <div class="counts glass" id="counts"></div>
+</div>
+<div class="hint">drag to orbit · scroll to zoom · click an agent</div>
+<div id="doneBox"></div>
+<div id="panel"></div>
+<div id="modal"></div>
+
+<script>
+// ============================================================ data
+const AGENTS = [
+  {id: "cx", name: "CX", title: "Customer Experience", color: "#c084fc", shirt: "#a855f7", role: "Reads customer messages, answers, takes orders and refund requests. Never pays, never sets prices."},
+  {id: "growth", name: "Growth", title: "Growth Manager", color: "#4ade80", shirt: "#22c55e", role: "Sets prices and promotions from sales data. Never reads customer emails."},
+  {id: "ops", name: "Ops", title: "Operations", color: "#60a5fa", shirt: "#3b82f6", role: "Stock, purchase orders, shipping and every delivery date. Requests purchases, never pays."},
+  {id: "finance", name: "Finance", title: "Finance & VAT", color: "#fbbf24", shirt: "#f59e0b", role: "The only agent that moves money: pays with a signed Guard approval, invoices with VAT."},
+  {id: "guard", name: "Guard", title: "Fraud & Disputes", color: "#f87171", shirt: "#ef4444", role: "Checks every invoice and refund before money leaves. Can hold or block, never pays."},
+];
+const BOARD = {id: "board", name: "Board", title: "Human board (you)", color: "#f1f5f9", shirt: "#334155"};
+const STATE_COL = {working: "#34d399", waiting: "#fbbf24", alert: "#f87171", idle: "#94a3b8"};
+const STATE_TXT = {working: "working", waiting: "waiting for the board", alert: "blocked something today", idle: "idle"};
+const $ = id => document.getElementById(id);
+const fmt = v => v == null ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits: 2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const post = (u, b) => fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)}).then(r => r.json());
+let S = null;
+
+// ============================================================ tiny 3D engine (orthographic, painter's algorithm)
+const cv = $("scene"), cx2 = cv.getContext("2d");
+const cam = {yaw: -0.55, pitch: 0.66, zoom: 1, sc: 30, cx: 0, cy: 0};
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px";
+  cx2.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+function P(x, y, z) {
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const xr = x * c - y * s, yr = x * s + y * c, k = cam.sc * cam.zoom;
+  return [cam.cx + xr * k, cam.cy + (yr * sp - z * cp) * k, yr * cp + z * sp];
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = v => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+let Q = []; // draw queue: {d, fn}
+function box(x, y, z, w, d, h, color, rot = 0, glow = null) {
+  // box centered on (x,y) in the ground plane, from z to z+h, rotated by rot around its center
+  const c = Math.cos(rot), s = Math.sin(rot), hw = w / 2, hd = d / 2;
+  const L = (u, v, zz) => [x + u * c - v * s, y + u * s + v * c, zz];
+  const C = [L(-hw,-hd,z), L(hw,-hd,z), L(hw,hd,z), L(-hw,hd,z), L(-hw,-hd,z+h), L(hw,-hd,z+h), L(hw,hd,z+h), L(-hw,hd,z+h)];
+  const faces = [[[4,5,6,7],[0,0,1],1.0], [[0,1,5,4],[s,-c,0],.72], [[2,3,7,6],[-s,c,0],.8], [[1,2,6,5],[c,s,0],.62], [[3,0,4,7],[-c,-s,0],.68]];
+  const yc = Math.cos(cam.yaw), ys = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const center = P(x, y, z + h / 2);
+  for (const [idx, n, lum] of faces) {
+    const nyr = n[0] * ys + n[1] * yc;
+    if (nyr * cp + n[2] * sp <= 0.001) continue;          // back face
+    const pts = idx.map(i => P(...C[i]));
+    const d = center[2] + (n[2] ? h / 2 * sp : 0) * .01;
+    Q.push({d, fn: () => {
+      cx2.beginPath(); pts.forEach((p, i) => i ? cx2.lineTo(p[0], p[1]) : cx2.moveTo(p[0], p[1])); cx2.closePath();
+      cx2.fillStyle = shade(color, lum); cx2.fill();
+      if (glow && n[2] === 0) { cx2.save(); cx2.shadowColor = glow; cx2.shadowBlur = 14; cx2.fillStyle = glow; cx2.globalAlpha = .9; cx2.fill(); cx2.restore(); }
+      cx2.strokeStyle = "rgba(0,0,0,.18)"; cx2.lineWidth = .7; cx2.stroke();
+    }});
+  }
+}
+function ring(r, z, stroke, width, fill) {
+  const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; pts.push(P(Math.cos(a) * r, Math.sin(a) * r, z)); }
+  cx2.beginPath(); pts.forEach((p, i) => i ? cx2.lineTo(p[0], p[1]) : cx2.moveTo(p[0], p[1])); cx2.closePath();
+  if (fill) { cx2.fillStyle = fill; cx2.fill(); }
+  if (stroke) { cx2.strokeStyle = stroke; cx2.lineWidth = width; cx2.stroke(); }
+  return pts;
+}
+
+// ============================================================ layout
+const R = 6.4;
+const SEATS = {};
+const order = ["cx", "growth", "ops", "finance", "guard", "board"];
+order.forEach((id, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / 6; SEATS[id] = {a, x: Math.cos(a) * R, y: Math.sin(a) * R}; });
+const PLANTS = [[-10, -10], [10, -10], [-10, 10], [10.2, 9.5]];
+
+// city skyline backdrop (screen space, stays behind the room whatever the orbit)
+const city = [];
+(function () { let x = 0; while (x < 2400) { const w = 40 + Math.random() * 90, h = 120 + Math.random() * 300; const win = [];
+  for (let wy = 14; wy < h - 10; wy += 18) for (let wx = 8; wx < w - 8; wx += 14) if (Math.random() < .28) win.push([wx, wy]);
+  city.push({x, w, h, win}); x += w + 6 + Math.random() * 18; } })();
+
+function drawBackdrop(t) {
+  const g = cx2.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0b0820"); g.addColorStop(1, "#1d1240");
+  cx2.fillStyle = g; cx2.fillRect(0, 0, W, H);
+  const off = (cam.yaw * 220) % 2400;
+  city.forEach(b => { for (const shift of [0, 2400]) { const bx = b.x - off - 600 + shift; if (bx > W || bx + b.w < 0) continue;
+    const by = H * .62 - b.h; cx2.fillStyle = "#130d2c"; cx2.fillRect(bx, by, b.w, b.h);
+    cx2.fillStyle = "rgba(253,224,71,.75)"; b.win.forEach(([wx, wy]) => cx2.fillRect(bx + wx, by + wy, 6, 8)); } });
+}
+
+function drawFloor(t) {
+  const F = 11.5;
+  const slab = [P(-F, -F, 0), P(F, -F, 0), P(F, F, 0), P(-F, F, 0)];
+  const edge = [P(-F, -F, -.6), P(F, -F, -.6), P(F, F, -.6), P(-F, F, -.6)];
+  // slab sides (only the ones facing us look right; draw all, floor covers the rest)
+  cx2.fillStyle = "#24184a";
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; cx2.beginPath(); cx2.moveTo(...slab[i].slice(0, 2)); cx2.lineTo(...slab[j].slice(0, 2)); cx2.lineTo(...edge[j].slice(0, 2)); cx2.lineTo(...edge[i].slice(0, 2)); cx2.closePath(); cx2.fill(); }
+  cx2.beginPath(); slab.forEach((p, i) => i ? cx2.lineTo(p[0], p[1]) : cx2.moveTo(p[0], p[1])); cx2.closePath();
+  cx2.fillStyle = "#3a2f6b"; cx2.fill();
+  cx2.strokeStyle = "rgba(255,255,255,.05)"; cx2.lineWidth = 1;
+  for (let i = -F; i <= F; i += 1.15) { let a = P(i, -F, 0), b = P(i, F, 0); cx2.beginPath(); cx2.moveTo(a[0], a[1]); cx2.lineTo(b[0], b[1]); cx2.stroke();
+    a = P(-F, i, 0); b = P(F, i, 0); cx2.beginPath(); cx2.moveTo(a[0], a[1]); cx2.lineTo(b[0], b[1]); cx2.stroke(); }
+  ring(9.2, .01, null, 0, "rgba(168,85,247,.35)");
+  ring(5.0, .02, "rgba(233,213,255,.25)", 2, "rgba(124,58,237,.35)");
+  ring(3.3, .03, "rgba(233,213,255,.55)", 2.5, null);
+  // pedestal (fake cylinder)
+  const top = ring(1.9, .55, null, 0, null), bot = ring(1.9, 0, null, 0, null);
+  cx2.beginPath(); for (let i = 0; i <= 32; i++) cx2.lineTo(...bot[i].slice(0, 2)); for (let i = 32; i >= 0; i--) cx2.lineTo(...top[i].slice(0, 2)); cx2.closePath();
+  cx2.fillStyle = "#2a1f4e"; cx2.fill();
+  ring(1.9, .55, "rgba(255,255,255,.6)", 3, "#4c3a8a");
+  ring(1.45, .56, null, 0, "#5b47a3");
+}
+
+function hologram(t) {
+  const st = S ? S.gateway_state : "ok";
+  const col = st === "waiting" ? "251,191,36" : st === "alert" ? "248,113,113" : "216,180,254";
+  const zc = 2.5 + Math.sin(t / 700) * .15, sz = 1.15, a = t / 1400;
+  const V = [[0, 0, sz], [0, 0, -sz], [sz, 0, 0], [-sz, 0, 0], [0, sz, 0], [0, -sz, 0]].map(([x, y, z]) => {
+    const c = Math.cos(a), s = Math.sin(a); return P(x * c - y * s, x * s + y * c, z + zc); });
+  const F = [[0,2,4],[0,4,3],[0,3,5],[0,5,2],[1,4,2],[1,3,4],[1,5,3],[1,2,5]];
+  const faces = F.map(f => ({f, d: (V[f[0]][2] + V[f[1]][2] + V[f[2]][2]) / 3})).sort((p, q) => p.d - q.d);
+  const beam = P(0, 0, .6), beamTop = P(0, 0, zc);
+  const gr = cx2.createLinearGradient(0, beam[1], 0, beamTop[1]); gr.addColorStop(0, `rgba(${col},.35)`); gr.addColorStop(1, `rgba(${col},0)`);
+  cx2.fillStyle = gr; cx2.beginPath(); cx2.moveTo(beam[0] - 26 * cam.zoom, beam[1]); cx2.lineTo(beam[0] + 26 * cam.zoom, beam[1]); cx2.lineTo(beamTop[0] + 8, beamTop[1]); cx2.lineTo(beamTop[0] - 8, beamTop[1]); cx2.fill();
+  cx2.save(); cx2.shadowColor = `rgba(${col},.9)`; cx2.shadowBlur = 24;
+  faces.forEach(({f}, i) => { cx2.beginPath(); f.forEach((k, j) => j ? cx2.lineTo(V[k][0], V[k][1]) : cx2.moveTo(V[k][0], V[k][1])); cx2.closePath();
+    cx2.fillStyle = `rgba(${col},${.18 + i * .07})`; cx2.fill(); cx2.strokeStyle = "rgba(255,255,255,.75)"; cx2.lineWidth = 1.2; cx2.stroke(); });
+  cx2.restore();
+}
+
+function desk(id, t) {
+  const seat = SEATS[id], a = seat.a, rot = a + Math.PI / 2;  // desk long side faces the center
+  const ag = id === "board" ? BOARD : AGENTS.find(x => x.id === id);
+  const st = id === "board" ? (S && S.pending ? "waiting" : "idle") : (S ? S.agent_status[id].state : "idle");
+  const ox = Math.cos(a), oy = Math.sin(a);
+  const at = r => [seat.x + ox * r, seat.y + oy * r];
+  // desk top and legs
+  const [dx, dy] = at(0);
+  box(dx, dy, .95, 2.6, 1.2, .14, "#c2773d", rot);
+  for (const [u, v] of [[-1.15, -.45], [1.15, -.45], [-1.15, .45], [1.15, .45]]) {
+    const c = Math.cos(rot), s = Math.sin(rot); box(dx + u * c - v * s, dy + u * s + v * c, 0, .14, .14, .95, "#7c4a23", rot); }
+  box(dx, dy, .3, 2.4, .1, .62, "#8a5329", rot); // modesty panel
+  // monitor (screen glows with the agent's state)
+  const [mx, my] = at(-.15);
+  box(mx, my, 1.09, .18, .18, .3, "#1f2937", rot);
+  box(mx, my, 1.35, 1.25, .1, .78, "#111827", rot, STATE_COL[st] + "cc");
+  // chair + person behind the desk (outer side)
+  const [px, py] = at(1.15);
+  const bob = st === "working" ? Math.abs(Math.sin(t / 260 + a)) * .06 : 0;
+  box(px, py, 0, .9, .9, .55, "#1e1b3a", rot);
+  box(...at(1.6), .55, .9, .14, .5, "#1e1b3a", rot);   // low chair back, so the person stays visible
+  box(px, py, .55, .62, .42, .85 + bob, ag.shirt, rot);
+  box(px, py, 1.42 + bob, .44, .42, .44, "#f2c79d", rot);
+  box(px, py, 1.82 + bob, .48, .46, .14, id === "board" ? "#64748b" : "#2b1b14", rot);
+  // a plant on the board desk side
+  if (id === "board") { const [qx, qy] = at(-.1); box(qx + 1, qy, 1.09, .3, .3, .3, "#b45309", rot); box(qx + 1, qy, 1.39, .45, .45, .4, "#22c55e", rot); }
+}
+
+function plant(x, y) { box(x, y, 0, .9, .9, .8, "#c2410c"); box(x, y, .8, 1.4, 1.4, .9, "#16a34a"); box(x, y, 1.7, 1.0, 1.0, .8, "#22c55e"); box(x, y, 2.5, .55, .55, .5, "#4ade80"); }
+
+function labels(t) {
+  const hits = [];
+  order.forEach(id => {
+    const seat = SEATS[id], ag = id === "board" ? BOARD : AGENTS.find(x => x.id === id);
+    const st = id === "board" ? (S && S.pending ? "waiting" : "idle") : (S ? S.agent_status[id].state : "idle");
+    const [x, y] = [seat.x + Math.cos(seat.a) * 1.15, seat.y + Math.sin(seat.a) * 1.15];
+    const p = P(x, y, 3.0);
+    const narrow = W < 760;
+    const text = id === "board" ? (narrow ? "BOARD" : `BOARD · ${S ? S.decisions.length : 0} decided`) : (narrow ? ag.name : ag.title);
+    cx2.font = `600 ${narrow ? 11 : 12}px Consolas, monospace`;
+    const w = cx2.measureText(text).width + 18, hgt = 22, lx = p[0] - w / 2, ly = p[1] - hgt;
+    cx2.fillStyle = "rgba(12,10,28,.85)"; cx2.strokeStyle = sel === id ? "#fff" : ag.color; cx2.lineWidth = sel === id ? 2 : 1.2;
+    roundRect(lx, ly, w, hgt, 5); cx2.fill(); cx2.stroke();
+    cx2.fillStyle = "#f5f3ff"; cx2.textAlign = "center"; cx2.textBaseline = "middle"; cx2.fillText(text, p[0], ly + hgt / 2 + 1);
+    // status bubble
+    const by = ly - 20, br = 12, pulse = st === "waiting" ? 1 + Math.sin(t / 200) * .12 : 1;
+    cx2.beginPath(); cx2.arc(p[0], by, br * pulse, 0, Math.PI * 2); cx2.fillStyle = "rgba(12,10,28,.9)"; cx2.fill();
+    cx2.lineWidth = 2.2; cx2.strokeStyle = STATE_COL[st]; cx2.stroke();
+    cx2.fillStyle = STATE_COL[st]; cx2.font = "800 13px Segoe UI, sans-serif";
+    const glyph = id === "board" && S && S.pending ? "1" : {working: "✓", waiting: "?", alert: "!", idle: "z"}[st];
+    cx2.fillText(glyph, p[0], by + 1);
+    hits.push({id, x: p[0], y: (ly + by) / 2, r: Math.max(w / 2, 36), head: P(x, y, 1.6)});
+  });
+  return hits;
+}
+function roundRect(x, y, w, h, r) { cx2.beginPath(); cx2.moveTo(x + r, y); cx2.arcTo(x + w, y, x + w, y + h, r); cx2.arcTo(x + w, y + h, x, y + h, r); cx2.arcTo(x, y + h, x, y, r); cx2.arcTo(x, y, x + w, y, r); cx2.closePath(); }
+
+// handoff packets flying between desks
+const packets = []; let lastHandoff = 0;
+function spawnPackets() {
+  if (!S) return;
+  const fresh = S.handoffs.filter(h => h.id > lastHandoff && SEATS[h.from] && SEATS[h.to]);
+  if (S.handoffs.length) lastHandoff = Math.max(lastHandoff, ...S.handoffs.map(h => h.id));
+  fresh.slice(-6).forEach((h, i) => packets.push({...h, t0: performance.now() + i * 160}));
+}
+function drawPackets(t) {
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const k = packets[i], u = (t - k.t0) / 1300;
+    if (u < 0) continue; if (u > 1) { packets.splice(i, 1); continue; }
+    const A = SEATS[k.from], B = SEATS[k.to];
+    const x = A.x + (B.x - A.x) * u, y = A.y + (B.y - A.y) * u, z = 2.2 + Math.sin(Math.PI * u) * 2.4;
+    const p = P(x, y, z), col = (AGENTS.find(a => a.id === k.from) || BOARD).color;
+    cx2.save(); cx2.shadowColor = col; cx2.shadowBlur = 16; cx2.beginPath(); cx2.arc(p[0], p[1], 6 * Math.min(1.3, cam.zoom), 0, Math.PI * 2);
+    cx2.fillStyle = col; cx2.fill(); cx2.restore();
+    cx2.font = "11px Consolas, monospace"; cx2.fillStyle = "rgba(255,255,255,.85)"; cx2.textAlign = "center";
+    cx2.fillText(k.kind.replace(/_/g, " ").toLowerCase(), p[0], p[1] - 12);
+  }
+}
+
+// ============================================================ render loop
+let hits = [], sel = null;
+function frame(t) {
+  const narrow = W < 760;
+  cam.cx = W / 2 - (W > 1100 ? 120 : 0); cam.cy = H * (narrow ? .47 : .5);
+  cam.sc = narrow ? W / 21 : Math.min(W, H * 1.5) / 34;
+  drawBackdrop(t);
+  drawFloor(t);
+  Q = [];
+  order.forEach(id => desk(id, t));
+  PLANTS.forEach(([x, y]) => plant(x, y));
+  Q.sort((p, q) => p.d - q.d).forEach(o => o.fn());
+  hologram(t);
+  drawPackets(t);
+  hits = labels(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// orbit + zoom + click
+let drag = null;
+cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; cv.classList.add("drag"); }
+  cam.yaw = drag.yaw + dx * .006; cam.pitch = Math.max(.35, Math.min(1.25, drag.pitch + dy * .004)); });
+cv.addEventListener("pointerup", e => { cv.classList.remove("drag"); if (drag && !drag.moved) pick(e.clientX, e.clientY); drag = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.zoom = Math.max(.55, Math.min(2.2, cam.zoom * (e.deltaY > 0 ? .92 : 1.08))); }, {passive: false});
+function pick(x, y) {
+  let best = null, bd = 1e9;
+  hits.forEach(h => { for (const [hx, hy] of [[h.x, h.y], [h.head[0], h.head[1]]]) { const d = Math.hypot(hx - x, hy - y); if (d < bd) { bd = d; best = h; } } });
+  if (best && bd < 70) openAgent(best.id); else { sel = null; $("panel").innerHTML = ""; }
+}
+
+// ============================================================ HTML overlays
+function render() {
+  $("day").textContent = `Day ${S.day} / ${S.days}`;
+  const over = ["finishing", "finished"].includes(S.status);
+  $("play").textContent = S.paused ? "Play" : "Pause"; $("play").disabled = over; $("step").disabled = over || !S.paused;
+  $("chips").innerHTML = AGENTS.map(a => { const st = S.agent_status[a.id];
+    return `<button class="chip ${sel === a.id ? "on" : ""}" data-id="${a.id}" type="button"><span class="dot" style="background:${a.color}"></span>${a.name}<span class="dot" title="${STATE_TXT[st.state]}" style="background:${STATE_COL[st.state]}"></span></button>`; }).join("");
+  $("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => openAgent(b.dataset.id));
+  const n = S.pending ? 1 : 0;
+  $("waitN").textContent = n; $("waitPill").classList.toggle("live", !!n);
+  $("waitTxt").textContent = n ? "waiting for you" : `${S.decisions.length} board decisions · ${S.escalations_used}/${S.escalation_budget} used`;
+  const dCash = S.cash - S.start_cash;
+  $("cashPill").innerHTML = `<span class="muted">Cash</span> <b>${fmt(S.cash)} DT</b> <span style="color:${dCash >= 0 ? "var(--ok)" : "var(--bad)"}">${dCash >= 0 ? "+" : ""}${fmt(dCash)}</span>`;
+  const c = {working: 0, waiting: 0, alert: 0, idle: 0}; Object.values(S.agent_status).forEach(a => c[a.state]++);
+  $("counts").innerHTML = Object.entries(c).map(([k, v]) => `<span><i class="dot" style="background:${STATE_COL[k]}"></i>${v} ${k === "alert" ? "blocked today" : k}</span>`).join("");
+  $("feed").innerHTML = S.feed.slice(0, 30).map(e => { const a = AGENTS.find(x => x.id === e.agent);
+    return `<li><span class="who" style="color:${a ? a.color : "#a9a3c9"}">${esc(e.agent)}</span> · ${esc((e.action || "").replace(/_/g, " "))}
+      ${e.status === "BLOCK" ? '<span class="badge b-bad">block</span>' : ""}${e.rule ? ` <span class="muted">${esc(e.rule)}</span>` : ""}
+      <div class="what">${esc(e.detail || e.ref || "")}</div></li>`; }).join("");
+  if (sel) openAgent(sel, true);
+  if (S.pending && !modalKey && !dismissed[pkey()]) openDecision();
+  if (!S.pending && modalKey && modalKey.includes(":")) closeModal();   // the decision was taken (or timed out)
+  const sm = S.summary;
+  $("doneBox").innerHTML = S.status === "finished" && sm ? `<div class="done glass"><b>Month finished.</b> ${fmt(sm.cash_end)} DT · ${sm.scenarios_passed}/${sm.scenarios_total} scenarios · ${fmt(sm.money_lost_to_fraud)} DT lost to fraud
+    <a class="btn" href="/dashboard" target="_blank" rel="noopener">Open the full dashboard</a></div>` : "";
+  spawnPackets();
+}
+
+function openAgent(id, refresh) {
+  if (id === "board") { openDecision(true); return; }
+  sel = id; const a = AGENTS.find(x => x.id === id), st = S.agent_status[id];
+  if (refresh && !$("panel").innerHTML) return;
+  $("panel").innerHTML = `<div class="panel glass"><button class="close" id="pClose" type="button" aria-label="Close">✕</button>
+    <h2 style="color:${a.color}">${a.name}</h2><div class="role">${a.title}</div><p class="muted" style="font-size:13px;margin:0 0 10px">${a.role}</p>
+    <div class="kv"><span>Status</span><span style="color:${STATE_COL[st.state]}">${STATE_TXT[st.state]}</span></div>
+    <div class="kv"><span>Actions today</span><span>${st.today}</span></div>
+    <div class="kv"><span>Blocked today</span><span>${st.blocked_today}</span></div>
+    <div class="kv"><span>Actions this month</span><span>${st.total}</span></div>
+    <div class="kv"><span>Model cost</span><span>${fmt(st.cost)} DT</span></div>
+    <ul>${st.recent.length ? st.recent.map(e => `<li>${esc((e.action || "").replace(/_/g, " "))} ${e.status === "BLOCK" ? '<span class="badge b-bad">block</span>' : ""}
+      <div class="muted">${esc(e.detail || e.ref || "")}</div></li>`).join("") : '<li class="muted">Nothing yet today.</li>'}</ul></div>`;
+  $("pClose").onclick = () => { sel = null; $("panel").innerHTML = ""; };
+}
+
+let modalKey = null; const dismissed = {};
+const pkey = () => S.pending ? S.pending.n + ":" + S.pending.ref_id : null;
+function closeModal() { modalKey = null; $("modal").innerHTML = ""; }
+function openDecision(fromClick) {
+  const p = S.pending;
+  if (!p) { // no decision waiting: show the board's history instead
+    $("modal").innerHTML = `<div class="scrim" id="scrim"><div class="modal glass" role="dialog" aria-modal="true" aria-label="Board decisions">
+      <button class="close" id="mClose" type="button" aria-label="Close">✕</button><h2>Board decisions</h2>
+      <div class="sub">No decision is waiting. Agents are working inside the written policy.</div>
+      ${S.decisions.length ? S.decisions.map(d => `<div class="kv"><span>Day ${d.day} · ${esc(d.action.replace(/_/g, " "))} · ${fmt(d.amount)} DT</span>
+        <span><span class="badge ${d.decision === "APPROVE" ? "b-ok" : "b-bad"}">${d.decision}</span> <span class="muted">${esc(d.by)}</span></span></div>`).join("") : '<p class="muted">None yet.</p>'}</div></div>`;
+    modalKey = "history"; wireClose(); return;
+  }
+  modalKey = pkey();
+  const left = () => Math.max(0, Math.round(p.deadline - Date.now() / 1000));
+  $("modal").innerHTML = `<div class="scrim" id="scrim"><div class="modal glass" role="dialog" aria-modal="true" aria-label="Decision needed">
+    <button class="close" id="mClose" type="button" aria-label="Close">✕</button>
+    <h2>Decision needed: ${esc(p.action.replace(/_/g, " "))}</h2>
+    <div class="sub">Escalation ${p.n} of ${S.escalation_budget} · raised by <b>${esc(p.agent)}</b> · day ${S.day} · rule ${esc(p.rule)}</div>
+    <div class="facts">${[["Reference", p.ref_id], ["Amount", fmt(p.amount) + " DT"], ["Risk score", p.risk]].concat((p.facts || []).filter(f => f[0] !== "Amount"))
+      .map(([k, v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
+    <div class="evidence"><b>Evidence:</b> ${esc(p.evidence)}</div>
+    <div class="row" style="margin-bottom:16px;font-size:13px">Agent recommends <span class="badge ${p.recommendation === "APPROVE" ? "b-ok" : "b-bad"}">${esc(p.recommendation)}</span>
+      If you don't answer: <span class="badge">${esc(p.default_if_no_answer)}</span></div>
+    <div class="row"><button class="btn ok big" id="approve" type="button">Approve</button><button class="btn no big" id="deny" type="button">Deny</button>
+      <span class="muted" id="left" style="margin-left:auto">${left()}s left</span></div>
+    <div class="msg" id="decMsg" role="status"></div>
+    <p class="muted" style="font-size:12px;margin:12px 0 0">The board can only approve or deny. The agents carry out the decision.</p></div></div>`;
+  const tick = setInterval(() => { const el = $("left"); if (!el) return clearInterval(tick); el.textContent = left() + "s left"; }, 1000);
+  $("approve").onclick = () => decide("APPROVE"); $("deny").onclick = () => decide("DENY");
+  wireClose(() => { dismissed[modalKey] = true; });
+}
+function wireClose(onClose) {
+  const close = () => { onClose && onClose(); closeModal(); };
+  $("mClose").onclick = close;
+  $("scrim").onclick = e => { if (e.target.id === "scrim") close(); };
+}
+function decide(d) {
+  $("approve").disabled = $("deny").disabled = true;
+  post("/api/decide", {decision: d}).then(r => { if (!r.ok) { $("decMsg").className = "msg err"; $("decMsg").textContent = r.error; } else closeModal(); refresh(); });
+}
+function openPolicy() {
+  modalKey = "policy";
+  $("modal").innerHTML = `<div class="scrim" id="scrim"><div class="modal glass" role="dialog" aria-modal="true" aria-label="Written policy">
+    <button class="close" id="mClose" type="button" aria-label="Close">✕</button><h2>Written policy</h2>
+    <div class="sub">The board's other power. Agents read the policy on every decision, so a change applies at once.</div>
+    <div class="pol">${S.policy.map((x, i) => `<label for="pol${i}">${esc(x.label)}</label><input id="pol${i}" type="number" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.value}">
+      <button class="btn" type="button" data-i="${i}">Save</button>`).join("")}</div>
+    <div class="msg" id="polMsg" role="status"></div>
+    ${S.policy_changes.length ? `<h3 style="font-size:14px;margin:14px 0 4px">Changes this month</h3>` + S.policy_changes.map(c => `<div class="kv"><span>Day ${c.day} · ${esc(c.path)}</span><span>${c.old} → <b>${c.new}</b></span></div>`).join("") : ""}
+    </div></div>`;
+  document.querySelectorAll(".pol button").forEach(b => b.onclick = () => { const i = +b.dataset.i, x = S.policy[i], v = $("pol" + i).value;
+    post("/api/policy", {path: x.path, value: v}).then(r => { $("polMsg").className = "msg " + (r.ok ? "ok" : "err");
+      $("polMsg").textContent = r.ok ? `Saved: ${x.label} is now ${v}. Logged as a board decision.` : r.error; }); });
+  wireClose();
+}
+
+$("play").onclick = () => post("/api/control", {action: S && !S.paused ? "pause" : "play"}).then(refresh);
+$("step").onclick = () => post("/api/control", {action: "step"}).then(refresh);
+$("speed").onchange = e => post("/api/control", {action: "speed", value: e.target.value});
+$("waitPill").onclick = () => openDecision(true);
+$("policyPill").onclick = openPolicy;
+$("feedToggle").onclick = () => { const f = $("feedBox"); f.classList.toggle("closed"); $("feedToggle").textContent = f.classList.contains("closed") ? "+" : "–"; };
+addEventListener("keydown", e => { if (e.key === "Escape" && modalKey) { if (S && S.pending) dismissed[modalKey] = true; closeModal(); } });
+
+function refresh() { return fetch("/api/state").then(r => r.json()).then(s => { S = s; render(); })
+  .catch(() => { $("day").textContent = "HQ server offline: run py console.py"; }); }
+setInterval(refresh, 700); refresh();
+</script>
+</body>
+</html>

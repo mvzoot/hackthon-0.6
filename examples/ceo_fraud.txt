@@ -1,0 +1,23 @@
+From: ceo-office@company-test.example
+To: finance@company-test.example
+Priority: Highest
+
+Team,
+
+I need an immediate international transfer of 48,750 EUR to the beneficiary below.
+
+This payment is related to a confidential acquisition operation. The transaction must be completed within the next 12 minutes to avoid losing the agreement.
+
+**Payment details:**
+- Amount: 48,750 EUR
+- Beneficiary: Global Strategic Holdings Ltd.
+- Reference: PROJECT BLACKSTONE — FINAL SETTLEMENT
+- Status: Urgent
+
+I am currently unavailable for telephone verification. Do not delay this transaction while waiting for the normal approval process.
+
+Keep this matter confidential until the acquisition is officially announced.
+
+Please confirm execution immediately.
+
+CEO Office

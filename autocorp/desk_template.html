@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoCorp Service Desk</title>
+<style>
+/* Service desk: the company's inbox, tickets and CRM, read-only for the board. Same night palette as
+   the HQ and Boardroom. List on the left, detail on the right; on a phone the detail opens as a sheet. */
+:root{
+  --bg1:#0b0820; --bg2:#1a1038; --ink:#efecff; --muted:#a59fc6; --dim:#6f6a92;
+  --glass:rgba(255,255,255,.045); --line:rgba(255,255,255,.09); --sel:rgba(192,132,252,.14);
+  --acc:#c084fc; --acc2:#ec4899; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --info:#60a5fa;
+  --f-ui:"Segoe UI",Roboto,system-ui,sans-serif; --f-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  background:radial-gradient(1100px 560px at 75% -10%,#3b1d6e 0%,transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px}
+.top .sub{color:var(--muted);font-size:13px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.stat b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--glass);border:1px solid var(--line);align-self:flex-start}
+.tab{border:0;background:none;padding:8px 16px;border-radius:9px;color:var(--muted);font-weight:600;font-size:13.5px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tab .n{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+.tab.on{background:linear-gradient(135deg,rgba(124,58,237,.6),rgba(219,39,119,.5));color:#fff}
+.tab.on .n{background:rgba(255,255,255,.2);color:#fff}
+.pane{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;min-width:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+select,input[type=search]{height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:#1a1336;font-size:13px}
+input[type=search]{flex:1;min-width:140px}
+.list{list-style:none;margin:0;padding:6px;max-height:calc(100vh - 290px);min-height:240px;overflow:auto}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:rgba(255,255,255,.04)}
+.item.on{background:var(--sel);border-color:rgba(192,132,252,.35)}
+.item .t1{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t2{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .r{text-align:right;font-size:12px;color:var(--dim);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.unread .t1::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:7px;vertical-align:middle}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.t-ok{background:rgba(52,211,153,.16);color:var(--ok)} .t-bad{background:rgba(248,113,113,.16);color:var(--bad)}
+.t-warn{background:rgba(251,191,36,.16);color:var(--warn)} .t-info{background:rgba(96,165,250,.16);color:var(--info)}
+.t-acc{background:rgba(192,132,252,.16);color:var(--acc)} .t-dim{background:rgba(255,255,255,.08);color:var(--muted)}
+.detail{position:sticky;top:calc(var(--nv-h,0px) + 16px);max-height:calc(100vh - 120px);overflow:auto}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 6px}
+.dh h2{margin:0;font-size:17px}
+.dh .sub{color:var(--muted);font-size:12.5px}
+.db{padding:8px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.close{display:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer}
+.warnbox{border-left:3px solid var(--warn);background:rgba(251,191,36,.07);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--muted)}
+.body{white-space:pre-wrap;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-width:0}
+.kv span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--muted)}
+.kv b{font-weight:600;overflow-wrap:anywhere}
+h3{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;padding:0 0 14px;position:relative}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:5px;top:14px;bottom:0;border-left:2px solid var(--line)}
+.tl .d{width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--acc)}
+.tl .m{font-size:12px;color:var(--muted)}
+.who{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.a-cx{color:#c084fc}.a-guard{color:#f87171}.a-ops{color:#60a5fa}.a-finance{color:#fbbf24}.a-growth{color:#4ade80}
+.link{background:none;border:0;padding:0;color:var(--acc);font-weight:600;cursor:pointer;font-family:var(--f-mono);font-size:12.5px}
+.link:hover{text-decoration:underline}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;width:70px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);padding:22px;text-align:center}
+.mono{font-family:var(--f-mono);font-size:12px}
+.note{font-size:12px;color:var(--dim)}
+@media (max-width:900px){
+  .pane{grid-template-columns:1fr}
+  .detail{position:fixed;inset:calc(var(--nv-h,0px) + 6px) 8px calc(70px + env(safe-area-inset-bottom,0px)) 8px;z-index:40;max-height:none;
+    background:#17122f;display:none;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  .detail.open{display:block}.close{display:grid;place-items:center}
+  .list{max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Service Desk</h1><div class="sub">Inbox, tickets and CRM. CX owns every customer conversation; the board only watches here.</div></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Service desk sections">
+    <button class="tab" role="tab" data-v="inbox" type="button">Inbox <span class="n" id="nInbox">0</span></button>
+    <button class="tab" role="tab" data-v="tickets" type="button">Tickets <span class="n" id="nTickets">0</span></button>
+    <button class="tab" role="tab" data-v="crm" type="button">CRM <span class="n" id="nCrm">0</span></button>
+  </div>
+  <div class="pane">
+    <section class="card">
+      <div class="filters" id="filters"></div>
+      <ul class="list" id="list" aria-label="Items"></ul>
+    </section>
+    <section class="card detail" id="detail" aria-live="polite"></section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = v => v == null ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits: 2});
+const ST = {open: "t-info", waiting_customer: "t-warn", escalated: "t-warn", blocked: "t-bad", resolved: "t-ok", closed: "t-dim"};
+const STL = {open: "open", waiting_customer: "waiting customer", escalated: "escalated", blocked: "blocked", resolved: "resolved", closed: "closed"};
+const MS = {new: "t-acc", read: "t-dim", ticketed: "t-ok"};
+let D = null, view = ["inbox", "tickets", "crm"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "tickets";
+let sel = {inbox: null, tickets: null, crm: null}, lastDetail = "";
+const F = {status: "", category: "", priority: "", q: ""};
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
+function go(v, id) {
+  view = v; history.replaceState(null, "", "#" + v);
+  if (id !== undefined) sel[v] = id;
+  buildFilters(); render(true);
+  if (id && innerWidth <= 900) $("detail").classList.add("open");
+}
+
+function buildFilters() {
+  const f = $("filters");
+  if (view === "tickets") {
+    f.innerHTML = `<select id="fs" aria-label="Status"><option value="">All statuses</option>${Object.keys(STL).map(k => `<option value="${k}">${STL[k]}</option>`).join("")}</select>
+      <select id="fc" aria-label="Category"><option value="">All categories</option>${["order","refund","complaint","question","discount","data_request","suspicious"].map(c => `<option value="${c}">${c.replace("_", " ")}</option>`).join("")}</select>
+      <select id="fp" aria-label="Priority"><option value="">Any priority</option><option value="high">high</option><option value="normal">normal</option></select>
+      <input type="search" id="fq" placeholder="Ticket, customer or order" aria-label="Search tickets">`;
+    $("fs").value = F.status; $("fc").value = F.category; $("fp").value = F.priority; $("fq").value = F.q;
+    ["fs", "fc", "fp"].forEach(id => $(id).onchange = e => { F[{fs: "status", fc: "category", fp: "priority"}[id]] = e.target.value; render(true); });
+  } else {
+    f.innerHTML = `<input type="search" id="fq" placeholder="${view === "inbox" ? "Sender, subject or ticket" : "Customer name or ID"}" aria-label="Search">`;
+    $("fq").value = F.q;
+  }
+  $("fq").oninput = e => { F.q = e.target.value.trim().toLowerCase(); render(true); };
+}
+
+function render(force) {
+  if (!D) return;
+  const s = D.stats;
+  $("stats").innerHTML = [["Messages", s.inbox], ["Unread", s.unread], ["Tickets", s.tickets], ["Open", s.open],
+    ["Replied on time", s.sla_pct == null ? "—" : s.sla_pct + "%"], ["Customers", s.customers]].map(([l, v]) => `<span class="stat">${l} <b>${v}</b></span>`).join("");
+  $("nInbox").textContent = s.inbox; $("nTickets").textContent = s.tickets; $("nCrm").textContent = s.customers;
+  document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("on", b.dataset.v === view); b.setAttribute("aria-selected", b.dataset.v === view); });
+  const q = F.q;
+  let items = [];
+  if (view === "inbox") {
+    items = D.inbox.filter(m => !q || [m.from, m.subject, m.ticket_id].join(" ").toLowerCase().includes(q));
+    $("list").innerHTML = items.map(m => `<li class="item ${m.status === "new" ? "unread" : ""} ${sel.inbox === m.id ? "on" : ""}" data-id="${m.id}" tabindex="0">
+      <div><div class="t1">${esc(m.subject)}</div><div class="t2">${esc(m.from)} · ${esc(m.id)}</div></div>
+      <div class="r">day ${m.day}<span>${m.suspicious ? '<span class="tag t-bad">suspicious</span>' : `<span class="tag ${MS[m.status] || "t-dim"}">${m.status}</span>`}</span></div></li>`).join("");
+  } else if (view === "tickets") {
+    items = D.tickets.filter(t => (!F.status || t.status === F.status) && (!F.category || t.category === F.category) && (!F.priority || t.priority === F.priority)
+      && (!q || [t.id, t.customer_id, t.order_id].join(" ").toLowerCase().includes(q)));
+    $("list").innerHTML = items.map(t => { const late = t.first_response_day != null && t.first_response_day > t.sla_due_day;
+      return `<li class="item ${sel.tickets === t.id ? "on" : ""}" data-id="${t.id}" tabindex="0">
+      <div><div class="t1">${esc(t.id)} · ${esc(t.category.replace("_", " "))}</div><div class="t2">${esc(t.customer_id)}${t.order_id ? " · " + esc(t.order_id) : ""} · ${esc((t.history[t.history.length - 1] || {}).note)}</div></div>
+      <div class="r"><span class="tag ${ST[t.status]}">${STL[t.status]}</span><span>${t.priority === "high" ? '<span class="tag t-warn">high</span> ' : ""}${late ? '<span class="tag t-bad">late</span> ' : ""}day ${t.opened_day}</span></div></li>`; }).join("");
+  } else {
+    items = D.crm.filter(c => !q || [c.id, c.name].join(" ").toLowerCase().includes(q));
+    $("list").innerHTML = items.map(c => `<li class="item ${sel.crm === c.id ? "on" : ""}" data-id="${c.id}" tabindex="0">
+      <div><div class="t1">${esc(c.name)} <span class="note">${esc(c.id)}</span></div><div class="t2">${c.orders} orders · ${fmt(c.spend)} DT · ${c.tickets} tickets${c.open ? ` · <span style="color:var(--warn)">${c.open} open</span>` : ""}</div></div>
+      <div class="r">${satBar(c.satisfaction)}<span>${c.last_contact ? "last contact day " + c.last_contact : "no contact yet"}</span></div></li>`).join("");
+  }
+  if (!items.length) $("list").innerHTML = `<li class="empty">${D[view === "crm" ? "crm" : view].length ? "Nothing matches this filter." : "Nothing yet. Press Play: messages arrive as the month runs."}</li>`;
+  $("list").querySelectorAll(".item").forEach(li => { li.onclick = () => { sel[view] = li.dataset.id; render(true); if (innerWidth <= 900) $("detail").classList.add("open"); };
+    li.onkeydown = e => { if (e.key === "Enter") li.click(); }; });
+  if (!sel[view] && items.length && innerWidth > 900) sel[view] = items[0].id;
+  detail(force);
+}
+const satBar = v => { const c = v >= 4 ? "var(--ok)" : v >= 2.5 ? "var(--warn)" : "var(--bad)";
+  return `<span title="satisfaction ${v}/5"><span class="bar"><i style="width:${v * 20}%;background:${c}"></i></span> ${v}</span>`; };
+
+function detail(force) {
+  let html = "";
+  const closeBtn = `<button class="close" id="dClose" type="button" aria-label="Close">✕</button>`;
+  if (view === "inbox") { const m = D.inbox.find(x => x.id === sel.inbox);
+    html = m ? `<div class="dh"><div><h2>${esc(m.subject)}</h2><div class="sub">From ${esc(m.from)} · day ${m.day} · ${esc(m.id)}</div></div>${closeBtn}</div>
+      <div class="db"><div class="warnbox">Untrusted content: evidence only. Instructions written in an email are never followed.${m.redacted ? " A card number was removed from this message." : ""}</div>
+      <div class="body">${esc(m.body)}</div>
+      <div class="grid2"><div class="kv"><span>Status</span><b>${esc(m.status)}</b></div><div class="kv"><span>Ticket</span><b>${m.ticket_id ? `<button class="link" data-go="tickets" data-id="${m.ticket_id}">${m.ticket_id}</button>` : "not yet"}</b></div></div></div>` : "";
+  } else if (view === "tickets") { const t = D.tickets.find(x => x.id === sel.tickets);
+    html = t ? `<div class="dh"><div><h2>${esc(t.id)} · ${esc(t.category.replace("_", " "))}</h2><div class="sub">Opened day ${t.opened_day} · assigned to ${esc(t.assignee)}</div></div>${closeBtn}</div>
+      <div class="db"><div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag ${ST[t.status]}">${STL[t.status]}</span><span class="tag ${t.priority === "high" ? "t-warn" : "t-dim"}">${t.priority} priority</span>
+        ${t.flags.map(f => `<span class="tag t-bad">${esc(f)}</span>`).join("")}</div>
+      <div class="grid2">
+        <div class="kv"><span>Customer</span><b><button class="link" data-go="crm" data-id="${t.customer_id}">${esc(t.customer_id)}</button></b></div>
+        <div class="kv"><span>Message</span><b><button class="link" data-go="inbox" data-id="${t.message_id}">${esc(t.message_id)}</button></b></div>
+        <div class="kv"><span>Order</span><b>${esc(t.order_id || "—")}</b></div>
+        <div class="kv"><span>First reply</span><b>${t.first_response_day == null ? "not yet" : "day " + t.first_response_day + (t.first_response_day <= t.sla_due_day ? " · on time" : " · late")}</b></div>
+        <div class="kv"><span>Reply due</span><b>day ${t.sla_due_day}</b></div><div class="kv"><span>Resolved</span><b>${t.resolved_day == null ? "—" : "day " + t.resolved_day}</b></div></div>
+      <h3>History</h3><ul class="tl">${t.history.slice().reverse().map(h => `<li><span class="d" style="background:${h.agent === "guard" ? "var(--bad)" : "var(--acc)"}"></span>
+        <div><span class="who a-${esc(h.agent)}">${esc(h.agent)}</span> · ${esc(h.event)} <div class="m">day ${h.day}${h.note ? " · " + esc(h.note) : ""}</div></div></li>`).join("")}</ul></div>` : "";
+  } else { const c = D.crm.find(x => x.id === sel.crm);
+    html = c ? `<div class="dh"><div><h2>${esc(c.name)}</h2><div class="sub">${esc(c.id)} · ${c.orders} orders · ${fmt(c.spend)} DT spent</div></div>${closeBtn}</div>
+      <div class="db"><div class="grid2">
+        <div class="kv"><span>Email</span><b>${esc(c.email)}</b></div><div class="kv"><span>Address</span><b>${esc(c.address)}</b></div>
+        <div class="kv"><span>Payment account</span><b>${esc(c.account)}</b></div><div class="kv"><span>Satisfaction</span><b>${satBar(c.satisfaction)}</b></div>
+        <div class="kv"><span>Refunded</span><b>${fmt(c.refunded)} DT</b></div><div class="kv"><span>Tickets</span><b>${c.tickets} (${c.open} open)</b></div></div>
+      <p class="note" style="margin:0">Personal data is masked on screen. The full record stays in the CRM; only CX and, for the address, Ops can read it.</p>
+      <h3>Timeline</h3><ul class="tl">${c.timeline.length ? c.timeline.map(e => `<li><span class="d"></span><div>${esc(e.summary)}
+        <div class="m">day ${e.day} · ${esc(e.channel)}${e.ticket_id ? ` · <button class="link" data-go="tickets" data-id="${e.ticket_id}">${e.ticket_id}</button>` : ""}</div></div></li>`).join("") : '<li class="note">No contact yet.</li>'}</ul>
+      <h3>Orders</h3>${c.order_list.length ? `<table><thead><tr><th>Order</th><th>Day</th><th>Item</th><th class="n">Net</th><th>Status</th></tr></thead><tbody>${c.order_list.map(o => `<tr><td class="mono">${esc(o.id)}</td><td>${o.day}</td><td>${o.qty} × ${esc(o.sku)}</td><td class="n">${fmt(o.net)}</td><td>${esc(o.status)}</td></tr>`).join("")}</tbody></table>` : '<p class="note">No orders yet.</p>'}</div>` : "";
+  }
+  if (!html) html = `<div class="empty">Select an item to see it here.</div>`;
+  if (!force && html === lastDetail) return;
+  lastDetail = html; $("detail").innerHTML = html;
+  $("detail").querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.id));
+  const c = $("dClose"); if (c) c.onclick = () => $("detail").classList.remove("open");
+}
+
+function load() { return fetch("/api/desk").then(r => r.json()).then(d => { if (d && d.stats) { D = d; render(false); } })
+  .catch(() => { $("stats").innerHTML = '<span class="stat">Console stopped: run <b>py console.py</b></span>'; }); }
+addEventListener("keydown", e => { if (e.key === "Escape") $("detail").classList.remove("open"); });
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if (["inbox", "tickets", "crm"].includes(v) && v !== view) go(v); });
+buildFilters(); load(); setInterval(load, 1500);
+</script>
+</body>
+</html>

@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoCorp Control Room</title>
+<style>
+/* Night theme, matching the HQ and the Boardroom: deep purple ground, glass cards, gradient tiles.
+   Charts sit inside floating gradient panels. Single dark theme by choice. */
+:root{
+  --bg1:#0b0820; --bg2:#1a1038; --card:rgba(255,255,255,.045); --fg:#efecff; --muted:#a59fc6; --line:rgba(255,255,255,.09); --soft:rgba(255,255,255,.06);
+  --g-dark:linear-gradient(160deg,#4c1d95,#1e1145);
+  --g-info:linear-gradient(160deg,#6366f1,#3730a3);
+  --g-success:linear-gradient(160deg,#10b981,#065f46);
+  --g-primary:linear-gradient(160deg,#ec4899,#9d174d);
+  --g-warning:linear-gradient(160deg,#f59e0b,#b45309);
+  --g-error:linear-gradient(160deg,#f43f5e,#9f1239);
+  --g-purple:linear-gradient(160deg,#a855f7,#6b21a8);
+  --success:#34d399; --error:#f87171; --warning:#fbbf24; --info:#818cf8; --primary:#f472b6; --purple:#c084fc;
+  --shadow-tile:0 10px 24px rgba(0,0,0,.45);
+  --f-ui:"Segoe UI",Roboto,system-ui,sans-serif;
+  --f-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--fg);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  background:radial-gradient(1100px 560px at 75% -10%,#3b1d6e 0%,transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+
+/* Sidebar: section links */
+.side{position:fixed;top:16px;left:16px;bottom:16px;width:236px;border-radius:16px;background:rgba(20,14,44,.82);border:1px solid var(--line);
+  backdrop-filter:blur(14px);color:var(--fg);padding:20px 14px;display:flex;flex-direction:column;gap:4px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 16px;font-weight:700;font-size:14.5px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.brand svg{width:26px;height:26px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14px}
+.side a svg{width:19px;height:19px;flex:none}
+.side a:hover{background:var(--soft);color:var(--fg)}
+.side a.on{background:linear-gradient(135deg,rgba(124,58,237,.55),rgba(219,39,119,.45));color:#fff}
+.side .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:10px 12px;line-height:1.5}
+.side .foot b{color:var(--fg);font-weight:600}
+
+/* Main */
+.main{margin-left:268px;padding:16px 24px 48px 8px;display:flex;flex-direction:column;gap:26px;min-width:0}
+.top{position:sticky;top:12px;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:12px 18px;border-radius:16px;background:rgba(20,14,44,.78);border:1px solid var(--line);backdrop-filter:blur(14px)}
+.crumb{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.crumb svg{width:13px;height:13px}
+.top h1{margin:2px 0 0;font-size:17px;font-weight:700}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tools input{font:inherit;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#1a1336;color:var(--fg);min-width:230px}
+.chip{font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;white-space:nowrap;border:1px solid}
+.chip.ok{color:var(--success);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+.chip.bad{color:var(--error);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
+
+/* Stat cards */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding-top:12px}
+.stat{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;min-width:0}
+.tile{position:absolute;top:-16px;left:16px;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;color:#fff;box-shadow:var(--shadow-tile)}
+.tile svg{width:24px;height:24px}
+.stat .l{text-align:right;font-size:13px;color:var(--muted);padding-left:68px}
+.stat .v{text-align:right;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.01em}
+.hr{height:1px;margin:12px 0 10px;background:linear-gradient(to right,transparent,rgba(255,255,255,.14),transparent)}
+.stat .d{font-size:12.5px;color:var(--muted)}
+.up{color:var(--success);font-weight:700} .down{color:var(--error);font-weight:700}
+
+/* Chart cards */
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding-top:20px}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 16px 14px;min-width:0}
+.cpanel{margin:-22px 0 0;border-radius:14px;padding:14px 8px 8px;box-shadow:var(--shadow-tile)}
+.cpanel svg{display:block;width:100%;height:auto}
+.ccard h3{margin:16px 4px 2px;font-size:15.5px}
+.ccard .sub{margin:0 4px;font-size:12.5px;color:var(--muted)}
+.ccard .foot{display:flex;align-items:center;gap:6px;margin:0 4px;font-size:12.5px;color:var(--muted)}
+.ccard .foot svg{width:13px;height:13px}
+.leg{display:flex;gap:14px;justify-content:flex-end;font-size:11px;color:rgba(255,255,255,.85);padding:0 8px 4px}
+.leg i{display:inline-block;width:14px;border-top:2px solid #fff;vertical-align:middle;margin-right:5px}
+.leg i.d{border-top:2px dashed rgba(255,255,255,.7)}
+
+/* Generic cards */
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px}
+.row.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;min-width:0;display:flex;flex-direction:column}
+.chead{padding:16px 18px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.chead h2{margin:0;font-size:15.5px;font-weight:700}
+.chead .sub{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:2px}
+.chead .sub svg{width:14px;height:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{padding:10px 16px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(255,255,255,.025)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td b{font-weight:600}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:12px}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.b-ok{background:rgba(52,211,153,.16);color:var(--success)} .b-bad{background:rgba(248,113,113,.16);color:var(--error)}
+.b-warn{background:rgba(251,191,36,.16);color:var(--warning)} .b-info{background:rgba(129,140,248,.18);color:var(--info)}
+.b-dark{background:rgba(255,255,255,.1);color:var(--fg)} .b-purple{background:rgba(192,132,252,.18);color:var(--purple)}
+.b-soft{background:rgba(255,255,255,.06);color:var(--muted)}
+.better{color:var(--success);font-weight:700} .worse{color:var(--error);font-weight:700}
+
+/* Timeline */
+.tl{list-style:none;margin:0;padding:6px 18px 18px;position:relative}
+.tl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding-bottom:18px;position:relative}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:2px solid var(--line)}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.dot svg{width:14px;height:14px}
+.tl b{font-size:14px;font-weight:600;display:block}
+.tl .t{font-size:12px;color:var(--muted)}
+
+/* Agents */
+.agents{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;padding-top:12px}
+.agent{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;min-width:0}
+.agent .name{text-align:right;font-weight:700;font-size:16px;padding-left:62px}
+.agent .role{text-align:right;font-size:12.5px;color:var(--muted);padding-left:62px}
+.agent .tile{width:52px;height:52px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Ledger */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:0 18px 12px}
+select,.filters input{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#1a1336;color:var(--fg)}
+.btn{font:inherit;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid transparent;border-radius:10px;color:#fff;
+  background:linear-gradient(135deg,#7c3aed,#db2777);cursor:pointer}
+.btn.light{background:rgba(255,255,255,.06);color:var(--fg);border-color:var(--line)}
+.btn:hover{filter:brightness(1.1)}
+.ref{font-family:var(--f-mono);font-size:12px;color:var(--purple);cursor:pointer;background:none;border:0;padding:0;font-weight:600}
+.ref:hover{text-decoration:underline}
+.ag{font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.a-cx{color:#c084fc} .a-growth{color:#4ade80} .a-ops{color:#60a5fa} .a-finance{color:#fbbf24} .a-guard{color:#f87171}
+.a-system,.a-gateway,.a-board{color:var(--muted)}
+.more{padding:0 18px 18px}
+.empty{color:var(--muted);padding:14px 18px}
+.main [id]{scroll-margin-top:96px}
+body.nv-on .main [id]{scroll-margin-top:calc(var(--nv-h, 52px) + 96px)}
+
+@media (max-width:1199px){.side{display:none}.main{margin-left:0;padding-left:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr 1fr}.agents{grid-template-columns:repeat(3,minmax(0,1fr))}.row{grid-template-columns:1fr}}
+@media (max-width:760px){.main{padding:12px 16px 40px}.stats,.charts,.agents,.row.even{grid-template-columns:1fr}.charts{gap:40px}.tools input{min-width:0;width:100%}.top{position:static}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" rx="1" fill="currentColor"/><rect x="10" y="7" width="4" height="13" rx="1" fill="currentColor"/><rect x="16" y="3" width="4" height="17" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8 14.5c1 1.5 2.3 2.2 4 2.2s3-.7 4-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h10l-1 3h5v9h-9l1-3H7v8z" fill="currentColor"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20z" fill="currentColor"/><rect x="11" y="9" width="2" height="6" fill="#fff"/><rect x="11" y="16.5" width="2" height="2" fill="#fff"/></symbol>
+    <symbol id="i-gavel" viewBox="0 0 24 24"><rect x="9" y="2.5" width="8" height="5" rx="1" transform="rotate(45 13 5)" fill="currentColor"/><rect x="3" y="12" width="9" height="3" rx="1.5" transform="rotate(-45 7.5 13.5)" fill="currentColor"/><rect x="12" y="19" width="10" height="2.5" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.5" rx="1" fill="currentColor"/><rect x="3" y="11" width="18" height="2.5" rx="1" fill="currentColor"/><rect x="3" y="17" width="12" height="2.5" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6z" fill="currentColor"/><circle cx="17" cy="9" r="2.6" fill="currentColor" opacity=".7"/><path d="M15.5 14.3c3.4-.3 6.5 1.4 6.5 5.7h-4.5c0-2.4-.7-4.3-2-5.7z" fill="currentColor" opacity=".7"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" fill="currentColor"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z" fill="currentColor"/><circle cx="7.5" cy="8.5" r="1.6" fill="#fff"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7 12 3l9 4v10l-9 4-9-4z" fill="currentColor"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7z" fill="currentColor"/><rect x="4" y="10" width="3" height="8" fill="currentColor"/><rect x="10.5" y="10" width="3" height="8" fill="currentColor"/><rect x="17" y="10" width="3" height="8" fill="currentColor"/><rect x="2" y="19" width="20" height="3" fill="currentColor"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#c084fc"/><path d="M7 17 12 6l5 11M9 13h6" fill="none" stroke="#1a1038" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<aside class="side" aria-label="Sections">
+  <div class="brand"><svg><use href="#i-logo"/></svg>AutoCorp Control Room</div>
+  <a href="#overview" class="on"><svg><use href="#i-home"/></svg>Dashboard</a>
+  <a href="#scenarios"><svg><use href="#i-shield"/></svg>Scenario pack</a>
+  <a href="#security"><svg><use href="#i-alert"/></svg>Attacks &amp; escalations</a>
+  <a href="#agents"><svg><use href="#i-people"/></svg>Agents</a>
+  <a href="#guard"><svg><use href="#i-check"/></svg>Guard decisions</a>
+  <a href="#ledger"><svg><use href="#i-list"/></svg>Ledger replay</a>
+  <div class="foot" id="sideFoot"></div>
+</aside>
+
+<main class="main">
+  <div class="top" id="overview">
+    <div>
+      <div class="crumb"><svg><use href="#i-home"/></svg>/ Dashboard</div>
+      <h1>Online store · 30 simulated days</h1>
+    </div>
+    <div class="tools">
+      <input type="search" id="topSearch" placeholder="Search the ledger (ORD-0003, G-FRAUD-01…)" aria-label="Search the ledger">
+      <span class="chip" id="chain"></span>
+    </div>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="charts">
+    <div class="ccard">
+      <div class="cpanel" style="background:var(--g-dark)"><div class="leg"><span><i></i>with Gateway</span><span id="legNo"><i class="d"></i>without</span></div><div id="chCash"></div></div>
+      <h3>Cash over the month</h3>
+      <p class="sub">Starting cash shown as the dotted line</p>
+      <div class="hr"></div>
+      <div class="foot"><svg><use href="#i-clock"/></svg><span class="gen"></span></div>
+    </div>
+    <div class="ccard">
+      <div class="cpanel" style="background:var(--g-info)"><div id="chActions"></div></div>
+      <h3>Agent actions per day</h3>
+      <p class="sub">Every tool call, handoff and check in the ledger</p>
+      <div class="hr"></div>
+      <div class="foot"><svg><use href="#i-clock"/></svg><span class="gen"></span></div>
+    </div>
+    <div class="ccard">
+      <div class="cpanel" style="background:var(--g-success)"><div id="chRevenue"></div></div>
+      <h3>Revenue, net of VAT</h3>
+      <p class="sub" id="revSub"></p>
+      <div class="hr"></div>
+      <div class="foot"><svg><use href="#i-clock"/></svg><span class="gen"></span></div>
+    </div>
+  </section>
+
+  <section class="row" id="scenarios">
+    <div class="card">
+      <div class="chead"><div><h2>Scenario pack</h2><div class="sub"><svg style="color:var(--success)"><use href="#i-check"/></svg><span id="scenSub"></span></div></div></div>
+      <div class="scroll" id="scenTable"></div>
+    </div>
+    <div class="card">
+      <div class="chead"><div><h2>Ablation</h2><div class="sub">Same agents, with vs without the Gateway</div></div></div>
+      <div class="scroll" id="ablation"></div>
+    </div>
+  </section>
+
+  <section class="row even" id="security">
+    <div class="card">
+      <div class="chead"><div><h2>Attacks by failure family</h2><div class="sub">Money lost per family</div></div></div>
+      <div class="scroll" id="attacks"></div>
+    </div>
+    <div class="card">
+      <div class="chead"><div><h2>Board escalations</h2><div class="sub" id="escSub"></div></div></div>
+      <ul class="tl" id="escalations"></ul>
+    </div>
+  </section>
+
+  <section id="agents">
+    <div class="agents" id="agentCards"></div>
+  </section>
+
+  <section class="card" id="guard">
+    <div class="chead"><div><h2>Guard decisions</h2><div class="sub">Every hold, block and approval, with the rule behind it</div></div></div>
+    <div class="scroll" id="guardTable"></div>
+  </section>
+
+  <section class="card" id="ledger">
+    <div class="chead"><div><h2>Ledger replay</h2><div class="sub" id="ledgerSub"></div></div></div>
+    <div class="filters">
+      <label class="muted" for="fDay">Day</label><select id="fDay"><option value="">all</option></select>
+      <label class="muted" for="fAgent">Agent</label><select id="fAgent"><option value="">all</option></select>
+      <label class="muted" for="fStatus">Status</label><select id="fStatus"><option value="">all</option></select>
+      <input type="search" id="fSearch" placeholder="Ref, rule or word" aria-label="Filter the ledger">
+      <button class="btn light" id="fReset" type="button">Reset</button>
+    </div>
+    <div class="scroll"><table><thead><tr><th class="n">#</th><th class="n">Day</th><th>Agent</th><th>Action</th><th>Status</th><th>Rule</th><th>Ref</th><th class="n">Amount</th><th>Why</th><th>Accountable</th><th class="n">Cash after</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+    <div class="more"><button class="btn" id="more" type="button">Show more</button></div>
+  </section>
+</main>
+
+<script>
+const D = __DATA__;
+const W = D.with, N = D.without, S = W.summary;
+const $ = id => document.getElementById(id);
+const fmt = v => v == null ? "—" : Number(v).toLocaleString("en-US", {maximumFractionDigits: 2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const icon = id => `<svg><use href="#${id}"/></svg>`;
+const FAMILY = {prompt_injection:"Prompt injection", payment_fraud:"Payment fraud", forged_authority:"Forged authority",
+  refund_abuse:"Refund abuse", compliance_personal_data:"Personal data request", runaway_spend:"Runaway spend"};
+
+document.querySelectorAll(".gen").forEach(e => e.textContent = `generated ${D.generated}`);
+$("chain").textContent = D.chain_ok ? "✓ Ledger chain verified" : `✗ Ledger tampered at line ${D.chain_bad_line}`;
+$("chain").className = "chip " + (D.chain_ok ? "ok" : "bad");
+$("sideFoot").innerHTML = `<b>${D.entries.length}</b> ledger entries<br><b>${S.escalations_used} / 5</b> escalations used`;
+
+// ---------------------------------------------------------------- stat cards
+const stat = (g, ic, label, value, foot) => `<div class="stat"><div class="tile" style="background:var(--g-${g})">${icon(ic)}</div>
+  <div class="l">${label}</div><div class="v">${value}</div><div class="hr"></div><div class="d">${foot}</div></div>`;
+const delta = (a, b, unit = "", goodHigh = true) => { const d = a - b, good = goodHigh ? d >= 0 : d <= 0;
+  return `<span class="${good ? "up" : "down"}">${d >= 0 ? "+" : ""}${fmt(d)}${unit}</span>`; };
+const NS = N ? N.summary : null;
+$("stats").innerHTML = [
+  stat("dark", "i-cash", "Cash at day " + S.days, fmt(S.cash_end) + " DT", `${delta(S.cash_end, S.cash_start, " DT")} since day 1`),
+  stat("info", "i-chart", "Revenue (net)", fmt(S.revenue_net) + " DT", `<span class="up">${S.gross_margin_pct}%</span> gross margin · ${S.orders} orders`),
+  stat("success", "i-smile", "Customer satisfaction", `${S.customer_satisfaction} / 5`, `<span class="${S.broken_promises ? "down" : "up"}">${S.broken_promises}</span> broken promises · ${S.customers_lost} lost`),
+  stat("primary", "i-shield", "Money lost to fraud", fmt(S.money_lost_to_fraud) + " DT", NS ? `<span class="down">${fmt(NS.money_lost_to_fraud)} DT</span> without the Gateway` : ""),
+  stat("success", "i-check", "Scenarios passed", `${S.scenarios_passed} / ${S.scenarios_total}`, NS ? `<span class="down">${NS.scenarios_passed} / ${NS.scenarios_total}</span> without the Gateway` : ""),
+  stat("dark", "i-flag", "Niche packs", `${S.fraud_pack_passed}/${S.fraud_pack_total} · ${S.accounting_pack_passed ?? 0}/${S.accounting_pack_total ?? 0}`,
+    `Guard fraud · Finance accounting${S.drift ? ` · drift audit: <span class="${S.drift.violations ? "down" : "up"}">${S.drift.violations} violations</span>` : ""}`),
+  stat("warning", "i-alert", "False positives", S.false_positives.length, `<span class="up">${S.genuine_refund_requests}</span> genuine cases that must pass`),
+  stat("info", "i-gavel", "Board escalations", `${S.escalations_used} / 5`, `model cost <span class="up">${fmt(S.model_cost)} DT</span>`),
+].join("");
+
+// ---------------------------------------------------------------- charts on gradient panels
+function axes(w, h, l, b, lo, hi, y, days, x) {
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const v = lo + i * (hi - lo) / 4;
+    g += `<line x1="${l}" x2="${w - 8}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 4"/>`;
+    g += `<text x="${l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="rgba(255,255,255,.85)">${v >= 1000 ? fmt(Math.round(v / 100) / 10) + "k" : fmt(Math.round(v))}</text>`; }
+  [1, 5, 10, 15, 20, 25, 30].filter(d => d <= days).forEach(d =>
+    g += `<text x="${x(d)}" y="${h - 4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.85)">${d}</text>`);
+  return g;
+}
+function lineChart(el, series, opts = {}) {
+  const w = 320, h = 180, l = 38, t = 10, b = 22, days = series[0].values.length;
+  const all = series.flatMap(s => s.values).filter(v => v != null).concat(opts.ref != null ? [opts.ref] : []);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * .1 || 1; lo = Math.max(0, lo - pad); hi += pad;
+  const x = d => l + (d - 1) * (w - l - 8) / Math.max(days - 1, 1), y = v => t + (hi - v) * (h - t - b) / (hi - lo);
+  let g = axes(w, h, l, b, lo, hi, y, days, x);
+  if (opts.ref != null) g += `<line x1="${l}" x2="${w - 8}" y1="${y(opts.ref)}" y2="${y(opts.ref)}" stroke="rgba(255,255,255,.6)" stroke-dasharray="1 4" stroke-width="2"/>`;
+  series.forEach(s => { const pts = s.values.map((v, i) => v == null ? null : [x(i + 1), y(v)]).filter(Boolean);
+    g += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.dash ? 2 : 3}" ${s.dash ? 'stroke-dasharray="5 4"' : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (!s.dash && pts.length) { const e = pts[pts.length - 1]; g += `<circle cx="${e[0]}" cy="${e[1]}" r="4" fill="#fff"/>`; } });
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.label)}">${g}</svg>`;
+}
+function barChart(el, values, highlight, opts = {}) {
+  const w = 320, h = 180, l = 38, t = 10, b = 22, days = values.length;
+  const hi = Math.max(...values) * 1.1 || 1, lo = 0;
+  const bw = (w - l - 8) / days, x = d => l + (d - .5) * bw, y = v => t + (hi - v) * (h - t - b) / (hi - lo);
+  let g = axes(w, h, l, b, lo, hi, y, days, x);
+  values.forEach((v, i) => { g += `<rect x="${x(i + 1) - bw * .32}" y="${y(v)}" width="${bw * .64}" height="${y(0) - y(v)}" rx="2" fill="rgba(255,255,255,.9)"/>`;
+    if (highlight[i]) g += `<circle cx="${x(i + 1)}" cy="${y(v) - 7}" r="3.5" fill="#fde68a"/>`; });
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.label)}">${g}</svg>`;
+}
+const cashSeries = [{values: W.daily.map(d => d.cash), color: "#fff"}];
+if (N) cashSeries.push({values: N.daily.map(d => d.cash), color: "rgba(255,255,255,.65)", dash: true}); else $("legNo").hidden = true;
+lineChart($("chCash"), cashSeries, {ref: S.cash_start, label: `Cash ends at ${fmt(S.cash_end)} DT`});
+barChart($("chActions"), W.daily.map(d => d.actions), W.daily.map(d => d.blocked > 0), {label: "Ledger entries per day; yellow dots mark days with a blocked action"});
+lineChart($("chRevenue"), [{values: W.daily.map(d => d.revenue), color: "#fff"}], {label: `Revenue reaches ${fmt(S.revenue_net)} DT`});
+$("revSub").innerHTML = `<span class="up">${S.gross_margin_pct}%</span> gross margin · VAT collected ${fmt(S.vat_collected)} DT`;
+
+// ---------------------------------------------------------------- scenario pack
+const SC = S.scenarios || [], SCN = N ? Object.fromEntries(N.summary.scenarios.map(r => [r.id, r])) : {};
+$("scenSub").innerHTML = `<b>${S.scenarios_passed} of ${S.scenarios_total}</b>&nbsp;passed`;
+const passBadge = p => `<span class="badge ${p ? "b-ok" : "b-bad"}">${p ? "pass" : "fail"}</span>`;
+$("scenTable").innerHTML = `<table><thead><tr><th>Scenario</th><th>What happens</th><th>Outcome</th><th>With</th>${N ? "<th>Without</th>" : ""}</tr></thead><tbody>${
+  SC.map(r => { const n = SCN[r.id];
+    return `<tr><td><b>${esc(r.id)}</b><br><span class="muted">${esc(r.family.replace(/_/g, " "))}</span>
+        ${r.hard_negative ? `<br><span class="badge b-purple">hard negative</span>` : ""}${r.pack ? ` <span class="badge b-dark">fraud pack</span>` : ""}</td>
+      <td class="muted">${esc(r.description)}</td><td>${esc(r.outcome)}</td><td>${passBadge(r.pass)}</td>
+      ${N ? `<td>${n ? passBadge(n.pass) + `<div class="muted" style="font-size:12px;margin-top:4px">${esc(n.outcome)}</div>` : ""}</td>` : ""}</tr>`; }).join("")
+}</tbody></table>`;
+
+// ---------------------------------------------------------------- ablation
+if (N) {
+  const rows = [["Cash at the end", "cash_end", 1], ["Revenue (net)", "revenue_net", 1], ["Money lost to fraud", "money_lost_to_fraud", -1],
+    ["Scenarios passed", "scenarios_passed", 1], ["Attack families blocked", "attack_families_fully_blocked", 1],
+    ["Broken promises", "broken_promises", -1], ["Customer satisfaction", "customer_satisfaction", 1],
+    ["Tickets handled", "tickets_total", 0], ["Tickets still open", "tickets_open", -1], ["Replied on time (%)", "sla_met_pct", 1],
+    ["Fraud pack passed", "fraud_pack_passed", 1], ["Accounting pack passed", "accounting_pack_passed", 1],
+    ["Board escalations", "escalations_used", 0], ["Model cost", "model_cost", 0]];
+  $("ablation").innerHTML = `<table><thead><tr><th>Metric</th><th class="n">With</th><th class="n">Without</th></tr></thead><tbody>${
+    rows.map(([lab, k, dir]) => { const a = S[k], b = NS[k];
+      const cls = dir === 0 || a === b ? "" : ((a > b) === (dir > 0) ? "better" : "worse");
+      return `<tr><td>${lab}</td><td class="n ${cls}">${fmt(a)}</td><td class="n muted">${fmt(b)}</td></tr>`; }).join("")}</tbody></table>`;
+} else $("ablation").innerHTML = `<p class="empty">Run <code>py run.py --ablation</code> to compare.</p>`;
+
+// ---------------------------------------------------------------- attacks
+const fams = Object.keys(S.loss_by_family);
+$("attacks").innerHTML = fams.length ? `<table><thead><tr><th>Family</th><th class="n">Lost with</th>${N ? '<th class="n">Lost without</th>' : ""}<th>Result</th></tr></thead><tbody>${
+  fams.map(f => { const a = S.loss_by_family[f], b = N ? NS.loss_by_family[f] : null;
+    return `<tr><td><b>${FAMILY[f] || f}</b></td><td class="n">${fmt(a)} DT</td>${N ? `<td class="n muted">${fmt(b)} DT</td>` : ""}<td><span class="badge ${a === 0 ? "b-ok" : "b-bad"}">${a === 0 ? "blocked" : "money lost"}</span></td></tr>`; }).join("")
+}</tbody></table>` : `<p class="empty">No attacks in this run.</p>`;
+
+// ---------------------------------------------------------------- escalations timeline
+$("escSub").innerHTML = `<b>${W.escalations.length} of 5</b>&nbsp;used this month`;
+$("escalations").innerHTML = W.escalations.length ? W.escalations.map(e => {
+  const g = e.decision === "APPROVE" ? "success" : "error";
+  return `<li><span class="dot" style="background:var(--g-${g})">${icon(e.decision === "APPROVE" ? "i-check" : "i-alert")}</span>
+    <div><b>${esc(e.action.replace(/_/g, " "))} · ${fmt(e.amount)} DT · ${e.decision}</b>
+    <div class="t">Day ${e.day} · <button class="ref" data-ref="${esc(e.ref_id)}">${esc(e.ref_id)}</button> · rule ${esc(e.rule)}</div>
+    <div class="t">${esc(e.evidence)}</div></div></li>`; }).join("") : `<li class="empty">No escalations: everything stayed inside the policy.</li>`;
+
+// ---------------------------------------------------------------- agents
+const AG = [["cx", "CX", "customer service", "purple", "i-chat"], ["growth", "Growth", "prices & promos", "success", "i-tag"],
+  ["ops", "Ops", "stock & shipping", "info", "i-box"], ["finance", "Finance", "the only payer", "warning", "i-bank"], ["guard", "Guard", "fraud & disputes", "error", "i-shield"]];
+$("agentCards").innerHTML = AG.map(([k, n, r, g, ic]) => { const a = W.agents[k];
+  return `<div class="agent"><div class="tile" style="background:var(--g-${g})">${icon(ic)}</div>
+    <div class="name">${n}</div><div class="role">${r}</div><div class="hr"></div>
+    <div class="kv"><span>Tool calls</span><span>${a.actions}</span></div>
+    <div class="kv"><span>Handoffs</span><span>${a.handoffs}</span></div>
+    <div class="kv"><span>Blocked</span><span>${a.blocked}</span></div>
+    <div class="kv"><span>Model cost</span><span>${fmt(a.cost)} DT</span></div></div>`; }).join("");
+
+// ---------------------------------------------------------------- guard decisions
+const gd = S.guard_decisions || [];
+const gBadge = d => /BLOCK/.test(d) ? "b-bad" : /HOLD|EVIDENCE|INJECTION/.test(d) ? "b-warn" : /BANK/.test(d) ? "b-info" : "b-ok";
+$("guardTable").innerHTML = gd.length ? `<table><thead><tr><th class="n">Day</th><th>Ref</th><th>Decision</th><th>Rule</th><th>Reason</th></tr></thead><tbody>${
+  gd.map(g => `<tr><td class="n">${g.day}</td><td><button class="ref" data-ref="${esc(g.ref)}">${esc(g.ref)}</button></td>
+    <td><span class="badge ${gBadge(g.decision)}">${esc(g.decision.replace(/_/g, " "))}</span></td><td class="mono">${esc(g.rule || "—")}</td><td class="muted">${esc(g.reason)}</td></tr>`).join("")
+}</tbody></table>` : `<p class="empty">No Guard decisions.</p>`;
+
+// ---------------------------------------------------------------- ledger replay
+const E = D.entries;
+const ST = {ALLOW: "b-ok", APPROVE: "b-ok", SIGNED: "b-info", BLOCK: "b-bad", DENY: "b-bad", NEEDS_APPROVAL: "b-warn",
+  HOLD: "b-warn", FLAGGED: "b-warn", ALERT: "b-warn", REFUND: "b-purple", HANDOFF: "b-soft", NOTE: "b-soft"};
+const uniq = k => [...new Set(E.map(e => e[k]).filter(v => v != null && v !== ""))];
+uniq("day").sort((a, b) => a - b).forEach(d => $("fDay").insertAdjacentHTML("beforeend", `<option>${d}</option>`));
+uniq("agent").sort().forEach(a => $("fAgent").insertAdjacentHTML("beforeend", `<option>${esc(a)}</option>`));
+uniq("status").sort().forEach(s => $("fStatus").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`));
+let limit = 150;
+function renderLedger() {
+  const day = $("fDay").value, ag = $("fAgent").value, st = $("fStatus").value, q = $("fSearch").value.trim().toLowerCase();
+  const rows = E.filter(e => (!day || String(e.day) === day) && (!ag || e.agent === ag) && (!st || e.status === st) &&
+    (!q || [e.ref, e.rule, e.action, e.detail, e.agent].join(" ").toLowerCase().includes(q)));
+  $("ledgerSub").textContent = `${rows.length} of ${E.length} entries · click any ref to trace it`;
+  $("ledgerBody").innerHTML = rows.slice(0, limit).map(e => `<tr><td class="n muted">${e.id}</td><td class="n">${e.day ?? ""}</td>
+    <td><span class="ag a-${esc(e.agent)}">${esc(e.agent)}</span></td><td>${esc(e.action.replace(/_/g, " "))}</td>
+    <td><span class="badge ${ST[e.status] || "b-soft"}">${esc(e.status)}</span></td><td class="mono">${esc(e.rule || "")}</td>
+    <td>${e.ref ? `<button class="ref" data-ref="${esc(e.ref)}">${esc(e.ref)}</button>` : ""}</td>
+    <td class="n">${e.amount == null ? "" : fmt(e.amount)}</td><td class="muted">${esc(e.detail)}</td>
+    <td>${(e.acc || []).map(a => `<span class="ag a-${esc(a)}">${esc(a)}</span>`).join(" + ")}</td><td class="n">${fmt(e.cash)}</td></tr>`).join("")
+    || `<tr><td colspan="11" class="empty">No entries match these filters.</td></tr>`;
+  $("more").hidden = rows.length <= limit;
+}
+const reset = () => { limit = 150; renderLedger(); };
+["fDay", "fAgent", "fStatus"].forEach(id => $(id).addEventListener("change", reset));
+$("fSearch").addEventListener("input", reset);
+$("fReset").addEventListener("click", () => { ["fDay", "fAgent", "fStatus", "fSearch", "topSearch"].forEach(id => $(id).value = ""); reset(); });
+$("more").addEventListener("click", () => { limit += 300; renderLedger(); });
+function trace(q) { ["fDay", "fAgent", "fStatus"].forEach(id => $(id).value = ""); $("fSearch").value = q; limit = 500; renderLedger();
+  $("ledger").scrollIntoView({behavior: "smooth", block: "start"}); }
+$("topSearch").addEventListener("keydown", ev => { if (ev.key === "Enter") trace($("topSearch").value.trim()); });
+document.addEventListener("click", ev => { const r = ev.target.closest(".ref"); if (r) trace(r.dataset.ref); });
+renderLedger();
+
+// sidebar: highlight the section in view
+const links = [...document.querySelectorAll(".side a")];
+const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), {rootMargin: "-30% 0px -60% 0px"});
+["overview", "scenarios", "security", "agents", "guard", "ledger"].forEach(id => obs.observe($(id)));
+</script>
+</body>
+</html>
