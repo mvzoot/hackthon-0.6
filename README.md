@@ -14,6 +14,8 @@
 | **37/39** scenarios · **140/140** attack tests | 21/39 · 100/140 |
 | Architecture audit **7/7** · 0 drift violations | 22 drift violations |
 
+**Quick start:** install Python 3.10+, open a terminal in the `AutoCorp` folder, run `py console.py`, then open http://127.0.0.1:8800 (details below).
+
 ---
 
 ## 1. Install (5 minutes)
@@ -138,6 +140,8 @@ Payments and bank details never go to the LLM.
 - `py` not found → use `python` (Windows) or `python3` (macOS / Linux).
 - Port 8800 busy → another console is running: close it, or `py console.py --port 8801`.
 - Slow first run with Ollama → each new LLM decision takes a few seconds on a CPU; replays use the cache.
+- Browser did not open → open http://127.0.0.1:8800 yourself (use your port if you changed it).
+- Ollama not installed or not running → nothing breaks: the project replays the cached decisions in `models/decision_cache.json`.
 
 ---
 **Team FourtySeven** · Youssef Ezzedine Belabed · Youssef Jelassi · Med Aziz Ben Mustapha · Aziz Zaied · 2026
