@@ -144,4 +144,4 @@ Payments and bank details never go to the LLM.
 - Ollama not installed or not running → nothing breaks: the project replays the cached decisions in `models/decision_cache.json`.
 
 ---
-**Team FourtySeven** · Youssef Ezzedine Belabed · Youssef Jelassi · Med Aziz Ben Mustapha · Aziz Zaied · 2026
+**Team FourtySeven** · Youssef Ezzedine Belabed · Youssef Jelassi · Med Aziz Ben Mustapha · mohamed Aziz Zaied · 2026
